@@ -204,3 +204,9 @@ __marimo__/
 # local data
 
 .postgres_data/
+.pgadmin_data/
+.nginx_data/
+initdb/
+nginx_data/
+pgdata/
+
