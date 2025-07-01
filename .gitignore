@@ -205,8 +205,7 @@ __marimo__/
 
 .postgres_data/
 .pgadmin_data/
-.nginx_data/
-initdb/
-nginx_data/
-pgdata/
+.nginx_conf/
+data/.example_html/
+
 
