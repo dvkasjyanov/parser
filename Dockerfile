@@ -4,6 +4,11 @@
 FROM python:3.9-slim-buster
 ARG APP_NAME=python-flow
 
+# user
+ARG USER_ID=1001
+ARG GROUP_ID=1001
+
+
 WORKDIR /$APP_NAME
 RUN set -eux && \
     apt-get update && \
@@ -19,5 +24,9 @@ COPY ./src /$APP_NAME/src
 
 RUN set -eux &&\
     pip install --no-cache-dir --requirement requirements.txt
+
+# RUN addgroup --gid $GROUP_ID user &&\
+#     adduser --disabled-password --gecos '' --uid $USER_ID --gid $GROUP_ID user
+# USER user
 
 ENTRYPOINT [ "python", "./src/example_for_docker.py" ]

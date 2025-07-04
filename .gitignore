@@ -201,11 +201,9 @@ marimo/_lsp/
 __marimo__/
 
 
-# local data
+# local data 
 
 .postgres_data/
 .pgadmin_data/
 .nginx_conf/
 data/.example_html/
-
-

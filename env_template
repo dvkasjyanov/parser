@@ -1,0 +1,7 @@
+# Пример шаблона на задания переменных окружения
+
+# Уровень логирования DEBUG | INFO | WARNING | ERROR
+LOG_LEVEL=
+
+# Формат сообщения, например: "<green>{time}</green> <level>{message}</level>"
+LOG_FORMAT=

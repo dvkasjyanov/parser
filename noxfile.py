@@ -1,9 +1,18 @@
+import platform
+
 import nox
+
+os_platform = platform.system()
 
 
 @nox.session
 def hello(session):
     """Пример команды."""
+    if os_platform == "Linux":
+        print("hello linux")
+    elif os_platform == "Windows":
+        print("hello windows")
+
     print("Just hello")
 
 
