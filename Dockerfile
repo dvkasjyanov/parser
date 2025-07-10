@@ -1,5 +1,5 @@
 # docker build -t python-flow .
-# docker run python-flow
+# docker run --env-file .env python-flow
 
 FROM python:3.9-slim-buster
 ARG APP_NAME=python-flow
