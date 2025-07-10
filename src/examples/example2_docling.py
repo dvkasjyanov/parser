@@ -12,9 +12,9 @@ from docling.document_converter import DocumentConverter, PdfFormatOption
 
 def main():
 
-    data_folder = Path(__file__).parent.parent / "data"
-    # input_doc_path = data_folder / "cv_examples/Григорьев Иван Андреевич.pdf"
-    input_doc_path = data_folder / "cv_examples/Сергеев Даниил Александрович.pdf"
+    data_folder = Path(__file__).parent.parent.parent / "data"
+    input_doc_path = data_folder / "cv_examples/Григорьев Иван Андреевич.pdf"
+    # input_doc_path = data_folder / "cv_examples/Сергеев Даниил Александрович.pdf"
 
     ###########################################################################
 
