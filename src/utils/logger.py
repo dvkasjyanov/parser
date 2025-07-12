@@ -1,10 +1,11 @@
-from typing import Optional
+"""Логирование:
+Логировать тип и путь обрабатываемого файла, а также все ошибки."""
+
+# from typing import Optional
 import loguru
 
 
-def create_logger(
-    level: Optional[str] = None, format: Optional[str] = None
-) -> "loguru.Logger":
+def create_logger(logfile_name: str) -> "loguru.Logger":
     """Создать новый логгер.
 
     Args:
@@ -15,9 +16,6 @@ def create_logger(
         loguru.Logger: Новый логгер.
     """
 
-    # TODO: Доработать самостоятельно. Добавить параметры и их настройки.
+    loguru.logger.add(logfile_name, format='{time} {level} {message}')
 
-    # Пример параметров из переменных окружения
-    # os.environ.get("LOG_LEVEL", "INFO")
-    # os.environ.get("LOG_FORMAT", ...............)
     return loguru.logger
