@@ -2,4 +2,6 @@ docling==2.40.0
 docx==0.2.4
 loguru==0.7.3
 nox==2025.5.1
+pydantic==2.11.7
 pytest==8.4.1
+pytest-cov==6.2.1
