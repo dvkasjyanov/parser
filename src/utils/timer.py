@@ -1,11 +1,11 @@
 import time
 
 def timer(func):
-    '''Декоратор, определяющий время выполнения парсинга.'''
+    '''Декоратор, определяющий время выполнения функции.'''
     def _wrapper(*args, **kwargs):
         start = time.time()
         res = func(*args, **kwargs)
         finish = time.time()
-        print(f"Время выполнения парсинга: {finish - start:.2f} секунд.")
+        print(f"Время выполнения функции: {finish - start:.3f} секунд.")
         return res
     return _wrapper
