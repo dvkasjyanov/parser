@@ -33,6 +33,11 @@ def read_doc(filepath: str) -> str:
 
     Returns:
         text(str): Текст, извлеченный из файла.
+
+    Убираем все символы '*' в строке для упрощения регулярных выражений.
+    
+    \xa0 - неразрывный пробел в кодировке Unicode. 
+    Может помешать при парсинге. Заменяем на обычный пробел.
     """
     
     if '.doc' in filepath:  # Учитывает и .doc, и .docx
@@ -40,14 +45,18 @@ def read_doc(filepath: str) -> str:
         document = Document(filepath)
         for paragraph in document.paragraphs:
             text.append(paragraph.text)
-        return '\n'.join(text)
+        return '\n'.join(text).replace("*", "").replace('\xa0', ' ')
 
     elif filepath.endswith('.pdf'):
         text = ''
         reader = PdfReader(filepath)
         for page in reader.pages:
-            text += page.extract_text()
-        return text
+            if page.extract_text():  # Защита от None
+                text += page.extract_text()
+        return text.replace("*", "").replace('\xa0', ' ')
+    
+    else:
+        print("Неподдерживаемый формат! Поддерживает только .doc, .docx и .pdf!")
     
 
 
@@ -82,9 +91,17 @@ def construct_dict(data_str: str) -> dict:
     сохранять в отдельный раздел "Дополнительная информация".'''
 
     other = data_str
-    for key, value in d.items():
+    for key, value in d.items():        
         if value != '':
-            other = other.replace(value[0], '')
+            other = other.replace(value, '')
+            
+    words_to_remove = r'Контактная|информация|Резюме|\*|Имя|\:|\n|,|Город|Телефон|Email|Желаемый|уровень|заработной|платы|\(|\bна\b|руки|\)|\bот\b|Россия'
+
+    for word in words_to_remove.split(' '):
+        other = other.replace(word, '')
+    
+    other = re.sub(words_to_remove, '', other).strip()
+
     d["Другое"] = other
 
     return d
@@ -99,13 +116,10 @@ def save_to_md(data_dict: dict, filename: str):
     Args:
         data_dict(dict): словарь с данными
         filename(str): имя файла .md
-    
-    Returns:
-        dict : словарь с данными
     """
     md_file = ''
     for key, value in  data_dict.items():
-        md_file += key + ': ' + value + '\n'
+        md_file += key + ': ' + value + '\n\n'
     
     with open(filename, "w") as f:
         f.write(md_file)   
@@ -113,28 +127,27 @@ def save_to_md(data_dict: dict, filename: str):
 
 
 @timer
-def parse_docs(input_dir : str, output_dir : str):
+def parse_docs(input_dir: str, output_dir: str):
     """Обработать все файлы в input_dir и сохранить результат в output_dir
 
     Args:
-        input_dir(str) : путь к директории, откуда берутся данные
-        output_dir(str) : путь к директории, куда сохраняются данные
-        logger(loguru_logger) : логгер
+        input_dir(str): Путь к директории с данными
+        output_dir(str): Путь к директории с выводами
+        logger(loguru_logger): Логгер
     """
-    for file in os.listdir(input_dir):
+    for file in os.listdir(input_dir):  # Список имён файлов и папок в директории
         # logger.info(file)
         input_path = os.path.join(input_dir, file)
 
-        cv_str = read_doc(input_path).replace('\xa0', ' ')  # Читаем житие (CV, или Curriculum Vitae)
+        cv_str = read_doc(input_path)  # Читаем житие (CV, или Curriculum Vitae)
         data_dict = construct_dict(cv_str)
         
-        file_name = re.search(r'^(.*?)\.', file).group(1)
-        file_extension = re.search(r'\.([\w\d]*)', file).group(1)
+        file_name, file_extension = os.path.splitext(file)
         
         output_file_name = file_name + '.md'
         output_path = os.path.join(output_dir, output_file_name)
 
-        # logger.info('Формат обработанного файла' + file_extension)
+        # logger.info('Формат обработанного файла: ' + file_extension)
         # logger.info('Сохранен в: ' + output_path)
 
         save_to_md(data_dict, output_path)
