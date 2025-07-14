@@ -65,8 +65,7 @@ def Extractor(text: str) -> dict:
     
     parse = {}
 
-    for key, value in dict_re_templates.items():
-        pattern = value
+    for key, pattern in dict_re_templates.items():
         parse[key] = extract_by_pattern(pattern, text)
 
     return parse
