@@ -209,3 +209,8 @@ __marimo__/
 data/.example_html/
 data/scratch/
 .~lock.*
+/output/
+/output1/
+/reg.py
+/src/parser/old_extractors.py
+
