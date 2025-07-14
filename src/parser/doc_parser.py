@@ -22,6 +22,10 @@ from utils.logger import create_logger
 from utils.timer import timer
 from parser.extractor import Extractor
 
+keywords = ['Резюме', 'Имя', 'Номер телефона', 'Номер', 'Электронная почта', 'Должность', 'Позиция', 
+            'рублей', 'евро', 'долларов', 'на руки', 'Дополнительная информация', 'Россия', 
+            'Желаемый уровень заработной платы', 'Контактная информация']
+
 
 # Чтение документа 
 
@@ -89,7 +93,22 @@ def parse_docs(input_dir: str, output_dir: str):
 
         cv_str = read_doc(input_path)  # Читаем житие (CV, или Curriculum Vitae)
         data_dict = Extractor(cv_str)  # Парсинг
+
+
+        # Данная часть кода выносит текст с дополнительной информацией.
+        # Если не применять __reversed__, то мы не сможем убрать
+        # из текста 'Навыки', 'Опыт работы' и т.д. Поэтому начинаем убирать
+        # крупные части текста в первую очередь.
+        for key, value in data_dict.items().__reversed__():
+            cv_str = cv_str.replace(key, '').replace(value, '')
+
+        for word in keywords:
+            cv_str = cv_str.replace(word, '')
         
+        data_dict['Дополнительная информация'] = cv_str.strip('\n :,()').replace('(', '').replace(')', '')
+
+
+
         file_name, file_extension = os.path.splitext(file)
         
         output_file_name = file_name + '.json'
@@ -118,7 +137,3 @@ if __name__ == "__main__":
     # logger = create_logger(os.path.join('/log1/', 'doc_parser.log'))
     
     parse_docs(input_dir, output_dir)
-   
-
-
-
