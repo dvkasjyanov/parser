@@ -1,4 +1,14 @@
-INPUT_DIR=data/cv_examples
-OUTPUT_DIR=output/
-LOG_DIR=logs/
-PYTHONPATH=src/
+# Шаблон для переменных окружения
+
+# from dotenv import load_dotenv()
+# Загрузка с помощью load_dotenv()
+
+INPUT_DIR="data/cv_examples"
+OUTPUT_DIR="output/"
+PYTHONPATH="src/"
+
+# Параметры для логгера
+LOG_DIR="logs/"
+LOG_FILE="logs/doc_parser.log"
+LOG_LEVEL="INFO"
+LOG_FORMAT="{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"

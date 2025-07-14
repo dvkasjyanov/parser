@@ -17,6 +17,7 @@ from PyPDF2 import PdfReader
 from dotenv import load_dotenv
 import re
 
+from pathlib import Path
 from loguru import logger
 
 # Файлы
@@ -82,11 +83,11 @@ def parse_docs(input_dir: str, output_dir: str):
     """Обрабатывает все файлы в input_dir и сохраняет результат в output_dir.
 
     Args:
-        input_dir(str): Путь к директории с данными
-        output_dir(str): Путь к директории с выводами
+        input_dir(str): Путь к директории с данными.
+        output_dir(str): Путь к директории с выводами.
     """
     for file in os.listdir(input_dir):  # Список имён файлов и папок в директории
-        #logger.info(file)
+        logger.info(file)
         input_path = os.path.join(input_dir, file)
 
         cv_str = read_doc(input_path)  # Читаем житие (CV, или Curriculum Vitae)
@@ -94,11 +95,11 @@ def parse_docs(input_dir: str, output_dir: str):
 
         file_name, file_extension = os.path.splitext(file)
         
-        output_file_name = file_name + '.json'
+        output_file_name = f"{file_name}.json"
         output_path = os.path.join(output_dir, output_file_name)
 
-        #logger.info('Формат обработанного файла: ' + file_extension)
-        #logger.info('Сохранен в: ' + output_path)
+        logger.info(f'Формат обработанного файла: {file_extension}')
+        logger.info(f'Сохранен в: {output_path}')
 
         save_to_json(data_dict, output_path)
 
@@ -110,13 +111,15 @@ def parse_docs(input_dir: str, output_dir: str):
 
 if __name__ == "__main__":
 
-    # Загрузка переменных окружения
+    # Загрузка переменных окружения из .env
     load_dotenv()
-    input_dir = os.environ.get('INPUT_DIR')
-    output_dir = os.environ.get('OUTPUT_DIR')
-    log_dir = os.environ.get('LOG_DIR')
+    input_dir = os.environ.get('INPUT_DIR', 'data/cv_examples')  # Второй параметр - по умолчанию.
+    output_dir = os.environ.get('OUTPUT_DIR', 'output/')
+    log_dir = os.environ.get('LOG_DIR', 'logs/')
     print(log_dir)
 
-    # logger = create_logger(os.path.join('/log1/', 'doc_parser.log'))
+    # Работаем с путём относительно директории проекта!
+    # /logs/ - попытается залезть в корневую директорию, нет доступа без sudo (и хорошо).
+    logger = create_logger(os.path.join('logs/', 'doc_parser.log'))
     
     parse_docs(input_dir, output_dir)

@@ -1,6 +1,3 @@
-# test
-reg.py
-
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -217,4 +214,5 @@ output/
 output1/
 logs/
 logs1/
+exploring_loguru/
 old_extractors.py
