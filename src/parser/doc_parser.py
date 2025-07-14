@@ -17,6 +17,8 @@ from PyPDF2 import PdfReader
 from dotenv import load_dotenv
 import re
 
+from loguru import logger
+
 # Файлы
 from utils.logger import create_logger
 from utils.timer import timer
@@ -88,7 +90,7 @@ def parse_docs(input_dir: str, output_dir: str):
         output_dir(str): Путь к директории с выводами
     """
     for file in os.listdir(input_dir):  # Список имён файлов и папок в директории
-        # logger.info(file)
+        #logger.info(file)
         input_path = os.path.join(input_dir, file)
 
         cv_str = read_doc(input_path)  # Читаем житие (CV, или Curriculum Vitae)
@@ -114,8 +116,8 @@ def parse_docs(input_dir: str, output_dir: str):
         output_file_name = file_name + '.json'
         output_path = os.path.join(output_dir, output_file_name)
 
-        # logger.info('Формат обработанного файла: ' + file_extension)
-        # logger.info('Сохранен в: ' + output_path)
+        #logger.info('Формат обработанного файла: ' + file_extension)
+        #logger.info('Сохранен в: ' + output_path)
 
         save_to_json(data_dict, output_path)
 
