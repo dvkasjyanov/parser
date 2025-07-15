@@ -17,7 +17,6 @@ from PyPDF2 import PdfReader
 from dotenv import load_dotenv
 import re
 
-from pathlib import Path
 from loguru import logger
 
 # Файлы

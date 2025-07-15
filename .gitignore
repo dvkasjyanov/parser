@@ -211,8 +211,6 @@ __marimo__/
 .nginx_conf/
 data/.example_html/
 output/
-output1/
 logs/
-logs1/
 exploring_loguru/
 old_extractors.py
