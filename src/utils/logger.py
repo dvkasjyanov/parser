@@ -1,3 +1,5 @@
+import os
+import sys
 from typing import Optional
 import loguru
 
@@ -18,6 +20,13 @@ def create_logger(
     # TODO: Доработать самостоятельно. Добавить параметры и их настройки.
 
     # Пример параметров из переменных окружения
-    # os.environ.get("LOG_LEVEL", "INFO")
-    # os.environ.get("LOG_FORMAT", ...............)
+    level = level if level else os.environ.get("LOG_LEVEL", "INFO")
+    format = format if format else os.environ.get("LOG_FORMAT", "{message}")
+
+    loguru.logger.remove()
+    loguru.logger.add(sys.stdout, level=level, format=format)
+
+    if file := os.environ.get("LOG_FILE", None):
+        loguru.logger.add(file, level=level, format=format)
+
     return loguru.logger

@@ -48,3 +48,15 @@ def root_folder(test_root_folder: str) -> str:
     """
 
     return os.path.dirname(test_root_folder)
+
+
+@pytest.fixture
+def writer():
+    def w(message):
+        w.written.append(message)
+
+    w.written = []
+    w.read = lambda: "".join(w.written)
+    w.clear = lambda: w.written.clear()
+
+    return w
