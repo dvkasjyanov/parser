@@ -15,7 +15,6 @@ import os
 from docx import Document
 from PyPDF2 import PdfReader
 from dotenv import load_dotenv
-import re
 
 from loguru import logger
 
@@ -29,7 +28,7 @@ from parser.extractor import Extractor
 
 def read_doc(filepath: str) -> str:
     """
-    Читает текст из файлов .doc, .docx и .pdf по их пути.
+    Читает текст из файлов .docx и .pdf по их пути.
 
     Args:
         filepath(str): Путь до файла.
@@ -43,10 +42,14 @@ def read_doc(filepath: str) -> str:
     Может помешать при парсинге. Заменяем на обычный пробел.
     """
     
-    if (filepath.endswith('.doc')) or (filepath.endswith('.docx')):
+    # Библиотека docx не работает с .doc!
+
+    if filepath.endswith('.docx'):
         text = []
         document = Document(filepath)
         for paragraph in document.paragraphs:
+            if paragraph == '':
+                continue
             text.append(paragraph.text)
         return '\n'.join(text).replace("*", "").replace('\xa0', ' ')
 
@@ -59,7 +62,8 @@ def read_doc(filepath: str) -> str:
         return text.replace("*", "").replace('\xa0', ' ')
     
     else:
-        print("Неподдерживаемый формат! Поддерживает только .doc, .docx и .pdf!")
+        print("Неподдерживаемый формат! Поддерживает только .docx и .pdf!")
+        # TODO: создать свой эксепшн для некорректного формата
     
 
   

@@ -26,9 +26,9 @@ def create_logger(
     """
 
     # === Достаём дефолты из .env ===
-    logfile_name = logfile_name or os.getenv("LOG_FILE", "logs/doc_parser.log")  # Второй параметр getenv - по умолчанию.
-    level = level or os.getenv("LOG_LEVEL", "INFO")
-    format = format or os.getenv("LOG_FORMAT", "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}")
+    logfile_name = logfile_name if logfile_name else os.getenv("LOG_FILE", "logs/doc_parser.log")  # Второй параметр getenv - по умолчанию.
+    level = level if level else os.getenv("LOG_LEVEL", "INFO")
+    format = format if format else os.getenv("LOG_FORMAT", "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}")
 
     # === Очистка всех handler/sink ===
     loguru.logger.remove()  

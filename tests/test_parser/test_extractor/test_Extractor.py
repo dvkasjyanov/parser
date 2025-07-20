@@ -1,0 +1,16 @@
+# import pytest
+
+# from src.parser.extractor import *
+
+
+# @pytest.mark.parametrize(
+#     "pattern, text, parsed_field", 
+#     [
+#         (r'((\b[A-Z][a-z]*)? +[A-Z][a-z]* +[A-Z][a-z]*\b)', "Hi, my name is, chka-chka, Slim Shady.", "Slim Shady"),
+#         (r'(\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})', "Мой номер 8 800 555- 35 -35", "8 800 555- 35 -35"),
+#         (r'(?:Дата рождения)?:? ?(\d\d.?\d\d.?\d\d\d\d)', "Я 666.66 родился 22.05.2002 года", "22.05.2002"),
+#         (r'([\d \.]+)(?:рублей|евро|долларов)', "абвгдеёжз", "")
+#     ],
+# )
+# def test_Extractor():
+#     pass

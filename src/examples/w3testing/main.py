@@ -1,5 +1,11 @@
+# dataclass упрощает создание класса: конструктор, вид и сравнения included.
+# field - для тонкой настройки полей.
+
+# Any - любой тип, List - массив (классический), Dict - словарь с аннотацией типов.
+
+
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List  
 
 
 class Foo:

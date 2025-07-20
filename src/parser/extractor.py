@@ -37,7 +37,8 @@ def extract_by_pattern(pattern: str, text: str) -> str:
     группы игнорируются за счёт использования (?:...).
 
     Args:
-        pattern(str): Шаблон регулярного выражения.
+        pattern (str): Шаблон регулярного выражения.
+        text (str): Текст, по которому производится парсинг.
 
     Returns:
         str: Текст, извлеченный из файла.
@@ -57,8 +58,8 @@ def extract_additional_data(text: str, intermediate_parse: dict) -> str:
     в первую очередь. Благо, они все в конце) Используем __reversed__.
     
     Args:
-        text(str): Текст документа, который нужно распарсить.
-        intermediate_parse(dict): Словарь с результатами парсинга основных полей.
+        text (str): Текст документа, который нужно распарсить.
+        intermediate_parse (dict): Словарь с результатами парсинга основных полей.
 
     Returns:
         str: Текст поля "Дополнительная информация".
@@ -66,29 +67,33 @@ def extract_additional_data(text: str, intermediate_parse: dict) -> str:
 
     additional_data = text
 
-    for key, value in intermediate_parse.items().__reversed__():
-        additional_data = additional_data.replace(key, '').replace(value, '')
+    for field, parsed_text in intermediate_parse.items().__reversed__():
+        additional_data = additional_data.replace(parsed_text, '').replace(field, '')
 
     for word in keywords:
         additional_data = additional_data.replace(word, '')  # Удаляем лишние ключевые слова
 
-    additional_data = additional_data.strip('\n :,()')
+    if additional_data.endswith('.'):
+        additional_data = additional_data.strip('\n :,().') + '.'
+    else:
+        additional_data = additional_data.strip('\n :,().')
+    
     additional_data = re.sub(r'\n[^A-Za-zА-ЯЁа-яё0-9]*\n', '\n', additional_data)  # Убираем мусорные куски строк без букв и цифр
     
     return additional_data
 
 
 def Extractor(text: str) -> dict:
-    '''Парсинг файла по всем полям целиком. Применяет extract_by_pattern в цикле по каждому полю.
-    Имена полей - ключи dict_re_templates. Шаблоны - значения dict_re_templates. 
+    '''Парсинг файла по всем полям целиком. Возвращает словарь с найденными по шаблонам значениями.
+    
+    Применяет extract_by_pattern в цикле по каждому полю.
+    Имена полей - ключи из словаря dict_re_templates. Шаблоны - значения из словаря dict_re_templates. 
     Ключи и значения передаются в extract_by_pattern.
 
     В конце парсим дополнительную информацию с помощью extract_additional_data.
-    
-    Возвращает словарь с найденными по шаблонам значениями.
 
     Args:
-        text(str): Текст документа, который нужно распарсить.
+        text (str): Текст документа, который нужно распарсить.
 
     Returns:
         dict: Словарь с результатами парсинга.
@@ -96,8 +101,8 @@ def Extractor(text: str) -> dict:
     
     parse = {}
 
-    for key, pattern in dict_re_templates.items():
-        parse[key] = extract_by_pattern(pattern, text)
+    for field, pattern in dict_re_templates.items():
+        parse[field] = extract_by_pattern(pattern, text)
 
     parse['Дополнительная информация'] = extract_additional_data(text, parse)  
 

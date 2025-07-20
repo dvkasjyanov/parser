@@ -49,14 +49,14 @@ cases_calculate = [
     TestCaseCalculate(
         value_b=None,
         value_method="m1",
-        result="-1",
+        result=None,
         expectation=pytest.raises(ValueError),
         name="fail_wo_b",
     ),
     TestCaseCalculate(
         value_b=1,
         value_method="unk_m",
-        result="-1",
+        result=None,
         expectation=pytest.raises(MethodError),
         name="unknown_method",
     ),

@@ -6,6 +6,7 @@ def timer(func):
         start = time.time()
         res = func(*args, **kwargs)
         finish = time.time()
-        print(f"Время выполнения функции: {finish - start:.3f} секунд.")
-        return res
+        elapsed = finish - start
+        print(f"Время выполнения функции: {elapsed:.3f} секунд.")
+        return res, elapsed
     return _wrapper
