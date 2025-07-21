@@ -1,6 +1,6 @@
 import pytest
 
-from src.parser.extractor import *
+from src.parser.extractor import extract_by_pattern
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,7 @@
 import inspect
 import os
 import sys
+import pytest
 
 from helpers import str_to_bool
 
@@ -9,9 +10,6 @@ current_dir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentfra
 parent_dir = os.path.dirname(current_dir)  # type: ignore
 sys.path.insert(0, parent_dir)  # type: ignore
 sys.path.append("./src")
-
-import pytest
-
 
 def pytest_addoption(parser: pytest.Parser):
     parser.addoption(

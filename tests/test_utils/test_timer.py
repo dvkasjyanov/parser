@@ -1,4 +1,6 @@
+import io
 import pytest
+from loguru import logger
 
 from src.utils.timer import timer
 
@@ -19,10 +21,18 @@ def test_timer(monkeypatch, fake_start, fake_finish):
     
     monkeypatch.setattr("time.time", fake_time)
 
+    # Перехватываем вывод loguru в строковый буфер
+    log_stream = io.StringIO()
+    logger.remove()  # Убираем текущие обработчики
+    logger.add(log_stream, level="INFO")
+
     @timer
     def my_func():
         print('OK')
 
-
     res, elapsed = my_func()
+    logs = log_stream.getvalue()
+
     assert elapsed == fake_finish - fake_start
+    assert "Время выполнения функции" in logs, f"Лог не найден. Логи: {logs}"
+

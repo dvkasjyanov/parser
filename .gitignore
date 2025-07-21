@@ -213,6 +213,6 @@ data/.example_html/
 data/scratch/
 .~lock.*
 /output/
-old_extractors.py
+parser/old_extractors.py
 logs/
 exploring_loguru/

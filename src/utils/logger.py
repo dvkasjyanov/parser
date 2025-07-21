@@ -11,7 +11,7 @@ def create_logger(
         level: Optional[str] = None, 
         format: Optional[str] = None,
     ) -> "loguru.Logger":
-    """Создать новый логгер.
+    """Новый логгер.
 
     Args:
         logfile_name: (str, optional): Имя файла для логов. 
