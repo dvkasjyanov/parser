@@ -6,18 +6,19 @@ import json
 from src.parser.extractor import Extractor
 
 
-# Данные для тестов экстрактора хранятся в data/test_data
+# Данные для тестов хранятся в data/test_data
 
 load_dotenv()
 test_data_dir = os.environ.get('TEST_DATA_DIR', 'data/test_data')
+test_extractor_dir = os.path.join(test_data_dir, 'test_extractor')
 
-txt_files = sorted([f for f in os.listdir(test_data_dir) if f.endswith('.txt')])
-json_files = sorted([f for f in os.listdir(test_data_dir) if f.endswith('.json')])
+txt_files = sorted([f for f in os.listdir(test_extractor_dir) if f.endswith('.txt')])
+json_files = sorted([f for f in os.listdir(test_extractor_dir) if f.endswith('.json')])
 
 file_pairs = [
     (
-        os.path.join(test_data_dir, txt),
-        os.path.join(test_data_dir, json)
+        os.path.join(test_extractor_dir, txt),
+        os.path.join(test_extractor_dir, json)
     )
     for txt, json in zip(txt_files, json_files)
 ]
@@ -31,3 +32,4 @@ def test_Extractor(txt_file, json_file):
     assert Extractor(input_text) == expected_dict
 
 # TODO: тест не проходит(
+# Изменил структуру папки test_data

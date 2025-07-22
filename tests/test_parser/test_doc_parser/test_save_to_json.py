@@ -4,13 +4,22 @@ from src.parser.doc_parser import save_to_json
 
 
 @pytest.mark.parametrize(
-    "pattern, text, expected_text", 
-    [
-        (r'((\b[A-Z][a-z]*)? +[A-Z][a-z]* +[A-Z][a-z]*\b)', "Hi, my name is, chka-chka, Slim Shady.", "Slim Shady"),
-        (r'(\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})', "Мой номер 8 800 555- 35 -35", "8 800 555- 35 -35"),
-        (r'(?:Дата рождения)?:? ?(\d\d.?\d\d.?\d\d\d\d)', "Я 666.66 родился 22.05.2002 года", "22.05.2002"),
-        (r'([\d \.]+)(?:рублей|евро|долларов)', "абвгдеёжз", "")
-    ],
-)
-def test_extract_by_pattern(pattern, text, expected_text):
-    assert extract_by_pattern(pattern, text) == expected_text
+        "data_dict, filename, valid", 
+        [
+            ({'name': 'Dan', 'age': '23'}, 'its_me.json', True),
+            ({'Имя': 'Даниил', 'Дата рождения': '22.05.2002'}, 'info_ru.json', True),
+            ({'first': 1, 'second': 2}, '/non_existing_dir/bad_file.json', False),
+        ]
+    )
+def test_save_to_json(tmp_path: str, data_dict: dict, filename: str, valid: bool):
+    json_file = tmp_path / filename
+
+    if valid:
+        save_to_json(data_dict, json_file)
+        
+        assert json_file.parent.exists()
+        assert json_file.exists(), "JSON-файл не был создан."
+        assert json_file.name == filename
+    else:
+        with pytest.raises(FileNotFoundError):
+            save_to_json(data_dict, json_file)

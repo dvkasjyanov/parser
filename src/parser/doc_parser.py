@@ -80,7 +80,6 @@ def save_to_json(data_dict: dict, filename: str):
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(data_dict, f, ensure_ascii=False, indent=4)
         
-# TODO: проверка существования json, путь нужный etc.
 
 
 
