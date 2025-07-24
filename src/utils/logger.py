@@ -2,6 +2,8 @@
 Логировать тип и путь обрабатываемого файла, а также все ошибки."""
 
 import os
+# import sys
+
 from typing import Optional
 import loguru
 
@@ -30,6 +32,7 @@ def create_logger(
     level = level if level else os.getenv("LOG_LEVEL", "INFO")
     format = format if format else os.getenv("LOG_FORMAT", "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}")
 
+
     # === Очистка всех handler/sink ===
     loguru.logger.remove()  
 
@@ -49,3 +52,21 @@ def create_logger(
     )
 
     return loguru.logger
+
+
+
+
+
+
+
+    # # Пример параметров из переменных окружения
+    # level = level if level else os.environ.get("LOG_LEVEL", "INFO")
+    # format = format if format else os.environ.get("LOG_FORMAT", "{message}")
+
+    # loguru.logger.remove()
+    # loguru.logger.add(sys.stdout, level=level, format=format)
+
+    # if file := os.environ.get("LOG_FILE", None):
+    #     loguru.logger.add(file, level=level, format=format)
+
+    # return loguru.logger
