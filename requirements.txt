@@ -1,3 +1,4 @@
+dataclasses_json==0.6.7
 docling==2.40.0 
 docx==0.2.4
 loguru==0.7.3
