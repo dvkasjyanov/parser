@@ -2,13 +2,14 @@ from io import StringIO
 from typing import ContextManager, NamedTuple
 from contextlib import nullcontext as does_not_raise
 from unittest.mock import patch
+from loguru import logger
 
 import pytest
 import os
 
 from helpers import case_names
-from src.parser.doc_parser import doc_parser
-from src.utils.logger import logger, configure_logger
+# from src.parser.doc_parser import doc_parser
+from src.utils.logger import configure_logger
 
 LoggerTestCase = NamedTuple(
     "save_to_md_test",

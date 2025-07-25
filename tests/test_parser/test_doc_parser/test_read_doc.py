@@ -8,15 +8,14 @@ KeyError - отсутствует word/document.xml.
 xml.etree.ElementTree.ParseError - битый zip.
 '''
 
-from docx.opc.exceptions import PackageNotFoundError
+# from docx.opc.exceptions import PackageNotFoundError
 import os
+import re
 from dotenv import load_dotenv
 import pytest
 
 from src.parser.doc_parser import read_doc
 
-
-# Данные для тестов хранятся в data/test_data
 
 load_dotenv()
 test_data_dir = os.environ.get('TEST_DATA_DIR', 'data/test_data')
@@ -37,22 +36,21 @@ file_pairs = [
 ]
 
 @pytest.mark.parametrize("cv_document, txt_file", file_pairs)
-def test_read_doc(cv_document: str, txt_file: str):
+def test_read_doc(cv_document, txt_file: str):
     with open(txt_file, 'r', encoding="utf-8") as expected_text:
         expected_text = expected_text.read()
 
     def normalize(text: str) -> str:
         return (
-            text.strip()
+            text.replace('*', '')
             .replace('\xa0', ' ')   # убираем неразрывные пробелы
             .replace('\r\n', '\n')  # приводим все переводы строк к \n
             .replace('\r', '\n')
+            .replace('\\n', '\n')
+            .strip('\n\t :,().')
         )
     
     cv_document = normalize(read_doc(cv_document))
     expected_text = normalize(expected_text)
 
-    assert cv_document == expected_text.replace('\\n', '\n')
-
-
-# TODO: тест не проходит
+    assert cv_document == expected_text

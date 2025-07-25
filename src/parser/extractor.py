@@ -21,12 +21,31 @@ dict_re_templates = {
     }
 
 # Ключевые слова, которые нужно будет убрать из текста после парсинга.
-keywords = ['Резюме', 'Имя', 'Номер телефона', 'Номер', 'Электронная почта', 'Должность', 'Позиция',
-            'Родился', 'родился', 'рублей', 'евро', 'долларов', 'на руки', 'Дополнительная информация', 
-            'Россия', 'Желаемый уровень заработной платы', 'Контактная информация']
+keywords = ['ФИО', 'Телефон', 'Email', 'Город', 'Дата рождения', 'Вакансия', 'Зарплата', 'Опыт работы',
+            'Образование', 'Навыки', 'Резюме', 'Имя', 'Номер телефона', 'Номер', 'Электронная почта', 
+            'Должность', 'Позиция', 'Родился', 'родился', 'рублей', 'евро', 'долларов', 'на руки', 
+            'Дополнительная информация', 'Россия', 'Желаемый уровень заработной платы', 'Контактная информация']
+
+# Символы, которые нужно убрать слева и справа от основного текста.
+char_to_strip = '\n\t :,().'
+
+# Порядок очистки полей из текста от самых больших до самых легковесных 
+priority =[
+    "Опыт работы",
+    "Образование",
+    "Навыки",
+    "Вакансия",
+    "ФИО",
+    "Телефон",
+    "Email",
+    "Город",
+    "Дата рождения",
+    "Зарплата",
+]
 
 
 
+# groups - 3 параметр
 def extract_by_pattern(pattern: str, text: str) -> str:
     '''Парсинг конкретного поля по шаблону регулярного выражения.
 
@@ -67,23 +86,17 @@ def extract_additional_data(text: str, intermediate_parse: dict) -> str:
 
     additional_data = text
 
-# TODO: ordered_dict
-# groups - 3 параметр
-    
-# NamedTuple
-    
-# Вынести символы '\n :,().'
+    for field in priority:  # Удаляем текст согласно приоритету полей
+        if field in intermediate_parse and intermediate_parse.get(field) != '':
+            additional_data = additional_data.replace(intermediate_parse.get(field), '')  # get - безопасное извлечение
 
-    for field, parsed_text in intermediate_parse.items().__reversed__():
-        additional_data = additional_data.replace(parsed_text, '').replace(field, '')
-
-    for word in keywords:
-        additional_data = additional_data.replace(word, '')  # Удаляем лишние ключевые слова
+    for word in keywords:  # Удаляем лишние ключевые слова
+        additional_data = additional_data.replace(word, '')
 
     if additional_data.endswith('.'):
-        additional_data = additional_data.strip('\n :,().') + '.'
+        additional_data = additional_data.strip(char_to_strip) + '.'
     else:
-        additional_data = additional_data.strip('\n :,().')
+        additional_data = additional_data.strip(char_to_strip)
     
     additional_data = re.sub(r'\n[^A-Za-zА-ЯЁа-яё0-9]*\n', '\n', additional_data)  # Убираем мусорные куски строк без букв и цифр
     
@@ -109,8 +122,8 @@ def Extractor(text: str) -> dict:
     parse = {}
 
     for field, pattern in dict_re_templates.items():
-        parse[field] = extract_by_pattern(pattern, text)
+        parse[field] = extract_by_pattern(pattern, text).strip(char_to_strip)
 
-    parse['Дополнительная информация'] = extract_additional_data(text, parse)  
+    parse['Дополнительная информация'] = extract_additional_data(text, parse).strip(char_to_strip)
 
     return parse

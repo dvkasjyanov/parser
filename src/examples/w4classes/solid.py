@@ -8,7 +8,7 @@ class Shape(abc.ABC):
 
     @abc.abstractmethod
     def area(self):
-        pass  # абстрактны метод
+        pass  # абстрактный метод
 
     def print_point(self):  # неабстрактный метод
         print("X:", self.x, "\tY:", self.y)

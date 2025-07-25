@@ -1,72 +1,28 @@
-"""Логирование:
-Логировать тип и путь обрабатываемого файла, а также все ошибки."""
-
 import os
-# import sys
-
+import sys
 from typing import Optional
 import loguru
 
 
-def create_logger(
-        logfile_name: Optional[str] = None, 
-        level: Optional[str] = None, 
-        format: Optional[str] = None,
-    ) -> "loguru.Logger":
-    """Новый логгер.
+def configure_logger(log_path: str, log_level: str, log_format: str) -> None:
+    """Создаем логер который выводит данные в файл и в консоль
 
     Args:
-        logfile_name: (str, optional): Имя файла для логов. 
-        level (Optional[str], optional): Уровень логирования. 
-        format (Optional[str], optional): Формат сообщения. 
-
-        Defaults to None.
-        Если значения аргумента None, то берём для него значение из .env. 
-
-    Returns:
-        loguru.Logger: Новый логгер.
+        log_path (_type_): Путь для файла с логами
+        log_level (str): Уровень логгирования
+        log_format (str): Формат логов
     """
 
-    # === Достаём дефолты из .env ===
-    logfile_name = logfile_name if logfile_name else os.getenv("LOG_FILE", "logs/doc_parser.log")  # Второй параметр getenv - по умолчанию.
-    level = level if level else os.getenv("LOG_LEVEL", "INFO")
-    format = format if format else os.getenv("LOG_FORMAT", "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}")
+    # TODO: Доработать самостоятельно. Добавить параметры и их настройки.
 
+    # Пример параметров из переменных окружения
+    level = log_level if log_level else os.environ.get("LOG_LEVEL", "INFO")
+    format = log_format if log_format else os.environ.get("LOG_FORMAT", "{message}")
 
-    # === Очистка всех handler/sink ===
-    loguru.logger.remove()  
+    loguru.logger.remove()
+    loguru.logger.add(sys.stdout, level=level, format=format)
 
-
-    # # === Логирование в консоль (sink дефолтный) ===
-    # loguru.logger.add( 
-    #     level=level, 
-    #     format=format,
-    # )
-
-    # === Логирование в файл ===
-    loguru.logger.add( 
-        sink=logfile_name,
-        level=level, 
-        format=format,
-        mode='w'  # Перезапись
-    )
+    if file := log_path:
+        loguru.logger.add(file, level=level, format=format)
 
     return loguru.logger
-
-
-
-
-
-
-
-    # # Пример параметров из переменных окружения
-    # level = level if level else os.environ.get("LOG_LEVEL", "INFO")
-    # format = format if format else os.environ.get("LOG_FORMAT", "{message}")
-
-    # loguru.logger.remove()
-    # loguru.logger.add(sys.stdout, level=level, format=format)
-
-    # if file := os.environ.get("LOG_FILE", None):
-    #     loguru.logger.add(file, level=level, format=format)
-
-    # return loguru.logger

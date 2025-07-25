@@ -1,25 +1,14 @@
-"""Сохранение:
-
-Основные данные (ФИО, контакты, город, дата рождения, вакансия, зарплата) — в основной таблице/структуре.
-
-Навыки — в отдельной таблице/структуре, связанной с кандидатом (для последующего поиска по навыкам).
-
-Опыт работы и образование — можно сохранять как отдельные блоки текста или структурировать по элементам 
-(если потребуется для автоматического анализа).
-
-Дополнительная информация — отдельный раздел/поле для хранения любых данных, не попавших в основные категории."""
-
-
 import json
 import os
 from docx import Document
-from PyPDF2 import PdfReader
+from docx.opc.exceptions import PackageNotFoundError 
+from PyPDF2 import PdfReader, errors as pdf_errors
 from dotenv import load_dotenv
 
 from loguru import logger
 
 # Файлы
-from utils.logger import create_logger
+from utils.logger import configure_logger
 from utils.timer import timer
 from parser.extractor import Extractor
 
@@ -44,27 +33,44 @@ def read_doc(filepath: str) -> str:
     
     # Библиотека docx не работает с .doc!
 
-    if filepath.endswith('.docx'):
-        text = []
-        document = Document(filepath)
-        for paragraph in document.paragraphs:
-            if paragraph == '':
-                continue
-            text.append(paragraph.text)
-        return '\n'.join(text).replace("*", "").replace('\xa0', ' ')
+    try:
+        if filepath.endswith('.docx'):
+            text = []
+            document = Document(filepath)
+            for paragraph in document.paragraphs:
+                if paragraph == '':
+                    continue
+                text.append(paragraph.text)
+            return '\n'.join(text).replace("*", "").replace('\xa0', ' ')
 
-    elif filepath.endswith('.pdf'):
-        text = ''
-        reader = PdfReader(filepath)
-        for page in reader.pages:
-            if page.extract_text():  # Защита от None
-                text += page.extract_text()
-        return text.replace("*", "").replace('\xa0', ' ')
+        elif filepath.endswith('.pdf'):
+            text = ''
+            reader = PdfReader(filepath)
+            for page in reader.pages:
+                if page.extract_text():  # Защита от None
+                    text += page.extract_text()
+            return text.replace("*", "").replace('\xa0', ' ')
     
-    else:
-        print("Неподдерживаемый формат! Поддерживает только .docx и .pdf!")
-        # TODO: создать свой эксепшн для некорректного формата
-        # try except (Exception)
+    except Exception as e:
+        # Битый Docx
+        if isinstance(e, PackageNotFoundError):
+            logger.warning(f"Битый или некорректный DOCX-файл: {filepath}")
+            return "Битый или некорректный DOCX-файл!"
+        
+        # Ошибка чтения PDF
+        elif isinstance(e, pdf_errors.PdfReadError):
+            logger.warning(f"Ошибка чтения PDF (возможно, битый файл): {filepath}")
+            return "Ошибка чтения PDF! Возможно, битый файл!"
+        
+        # Обычная ошибка "нет файла"
+        elif isinstance(e, FileNotFoundError):
+            logger.warning(f"Файл не найден: {filepath}")
+            return "Файл не найден!"
+        
+        # Все остальные ошибки
+        else:
+            logger.exception(f"Неожиданная ошибка при чтении {filepath}")
+            return f"Не удалось прочитать документ: {type(e).name}: {e}"
     
 
   
@@ -118,13 +124,14 @@ if __name__ == "__main__":
 
     # Загрузка переменных окружения из .env
     load_dotenv()
-    input_dir = os.environ.get('INPUT_DIR', 'data/cv_examples')  # Второй параметр - по умолчанию.
-    output_dir = os.environ.get('OUTPUT_DIR', 'output/')
     log_dir = os.environ.get('LOG_DIR', 'logs/')
     print(log_dir)
 
+    input_dir = os.environ.get('INPUT_DIR', "data/cv_examples")
+    output_dir = os.environ.get('OUTPUT_DIR', "output/")
+
     # Работаем с путём относительно директории проекта!
     # /logs/ - попытается залезть в корневую директорию, нет доступа без sudo (и хорошо).
-    logger = create_logger(os.path.join('logs/', 'doc_parser.log'))
+    logger = configure_logger(os.path.join('logs/', 'doc_parser.log'))
     
     parse_docs(input_dir, output_dir)
