@@ -1,6 +1,7 @@
 import time
 from loguru import logger
 
+
 def timer(func: callable):
     '''Декоратор, определяющий время выполнения функции.'''
     def _wrapper(*args, **kwargs):
