@@ -1,6 +1,6 @@
 import pytest
 
-from src.parser.extractor import extract_by_pattern
+from src.extractor.extractor import Extractor
 
 
 @pytest.mark.parametrize(
@@ -13,4 +13,5 @@ from src.parser.extractor import extract_by_pattern
     ],
 )
 def test_extract_by_pattern(pattern, text, expected_text):
-    assert extract_by_pattern(pattern, text) == expected_text
+    extractor = Extractor()
+    assert extractor.extract_by_pattern(pattern, text) == expected_text

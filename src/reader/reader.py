@@ -75,7 +75,3 @@ class Reader:
             if page.extract_text():
                 text += page.extract_text()
         return text
-    
-    
-    
-    

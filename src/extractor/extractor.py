@@ -87,7 +87,7 @@ class Extractor:
         '''
 
         for field in self._priority:
-            parsed_field = intermediate_parse.get(field, None)
+            parsed_field = intermediate_parse.get(field, "")
             text = text.replace(parsed_field, "")
 
         for word in self._keywords:
