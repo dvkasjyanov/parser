@@ -1,5 +1,7 @@
 import json
 import re
+from typing import Optional
+from loguru import logger
 
 
 class Extractor:
@@ -10,9 +12,9 @@ class Extractor:
             "Телефон": r'(\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})',
             "Email": r'(\b[\w\.]+[^.]@[^.]\w+\.\w{2,}\b)',
             "Город": r'\b(?:Город|город|Гор.|гор.|Г.|г.)\b[:-]? ?([А-ЯЁ][а-яё]+([ -]*[а-яё]+)?([ -]*[А-ЯЁ][а-яё]+)?)',
-            "Дата рождения": r'(?:Дата рождения)?:? ?(\d\d.?\d\d.?\d\d\d\d)',
+            "Дата рождения": r'(?:Дата рождения)?:? ?(\d\d.\d\d.\d\d\d\d)',
             "Вакансия": r'(?:Должность|Вакансия|Позиция):? *[\n]*([0-9 \/A-Za-z\-А-ЯЁа-яё\(\)]*)',
-            "Зарплата": r'([\d \.]+)(?:рублей|евро|долларов)',
+            "Зарплата": r'((от|От|до|До)?\s*[\d\s.]+\s*(руб(?:лей)?|евро|доллар(?:ов)?))',
             "Опыт работы": r'(?:Опыт работы[ :]?)([\s\S]*?)(?:Достижения|Образование|Навыки|\Z)',
             "Образование": r'(?:Образование[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Навыки|\Z)',
             "Навыки": r'(?:Навыки[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Образование|\Z)'
@@ -42,22 +44,36 @@ class Extractor:
     ]
 
 
-    def extract_by_pattern(self, pattern: str, text: str) -> str:
+    def extract_by_pattern(self, pattern: str, text: str, groups: Optional[list[int]] = None) -> str:
         '''Парсинг конкретного поля по шаблону регулярного выражения.
         Вернёт пустую строку, если нет совпадений.
 
         Args:
             pattern (str): Шаблон регулярного выражения.
             text (str): Текст, по которому производится парсинг.
+            groups (Optional[list[int]] = None): Список выводимых групп в регулярном выражении. 
         Returns:
             str: Текст, извлеченный из файла.
         '''
 
         match = re.search(pattern, text)
-        if match:
-            return match.group(1).strip()
-        return ''
+
+        if not match:
+            return ''
     
+        if groups:
+            parts = []
+            for i in groups:
+                try:
+                    part = match.group(i)
+                    if part:
+                        parts.append(part.strip())
+                except IndexError:
+                    continue
+            return ' '.join(parts).strip()
+        else:
+            return match.group(1).strip() if match.group(1) else ''
+        
 
     def extract_additional_data(self, text: str, intermediate_parse: dict) -> str:
         '''Парсит текст с дополнительной информацией.
@@ -100,8 +116,14 @@ class Extractor:
 
         for field, pattern in self._dict_re_templates.items():
             dict_parse[field] = self.extract_by_pattern(pattern, text)
+            if not dict_parse[field]:
+                # logger
+                logger.warning(f"При парсинге поле '{field}' оказалось пустым. Проверьте файл и шаблон регулярного выражения.")
 
         dict_parse['Дополнительная информация'] = self.extract_additional_data(text, dict_parse)
+        if not dict_parse['Дополнительная информация']:
+                # logger
+                logger.warning(f"При парсинге поле 'Дополнительная информация' оказалось пустым. Проверьте файл и шаблон регулярного выражения.")
 
         return dict_parse
     
@@ -115,5 +137,3 @@ class Extractor:
         """
         with open(filename, "w", encoding="utf-8") as f:
             json.dump(data_dict, f, ensure_ascii=False, indent=4)
-    
-

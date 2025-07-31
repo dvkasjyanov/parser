@@ -1,6 +1,6 @@
 import os
 from docx import Document
-from PyPDF2 import PdfReader
+from pypdf import PdfReader
 from loguru import logger
 
 from utils.custom_exceptions import UnsupportedFileTypeError    
@@ -45,12 +45,13 @@ class Reader:
 
 
         try:
-            if ext == ".docx":
-                return self.read_file_docx(filepath) 
-            elif ext == ".pdf":
-                return self.read_file_pdf(filepath) 
-            else:
-                raise UnsupportedFileTypeError(filepath, ext)
+            match ext:
+                case ".docx":
+                    return self.read_file_docx(filepath) 
+                case ".pdf":
+                    return self.read_file_pdf(filepath) 
+                case _:
+                    raise UnsupportedFileTypeError(filepath, ext)
             
         except Exception as e:
             logger.exception(f"Ошибка при обработке файла: {filepath}")
