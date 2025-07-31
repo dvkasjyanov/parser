@@ -24,15 +24,20 @@ def worker():
         q.task_done()
 
 
-threading.Thread(target=worker, daemon=True).start()
+def run():
+    threading.Thread(target=worker, daemon=True).start()
 
-for i in range(15):
-    logger.debug(f"Добавляем {i}")
-    q.put([parser, i, random.randint(0, 2)])
-    sleep(1)
+    for i in range(15):
+        logger.debug(f"Добавляем {i}")
+        q.put([parser, i, random.randint(0, 2)])
+        sleep(1)
 
-q.join()
-logger.warning("DONE...")
+    q.join()
+    logger.warning("DONE...")
+
+
+if __name__ == "__main__":
+    run()
 
 # Варианты параллельного выполнения
 # 1. threading
