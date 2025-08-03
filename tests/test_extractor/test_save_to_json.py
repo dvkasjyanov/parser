@@ -15,6 +15,7 @@ def test_save_to_json(tmp_path: str, data_dict: dict, filename: str, valid: bool
     json_file = tmp_path / filename
 
     extractor = Extractor()
+    # TODO: Создавать отдельный тестовый экземпляр класса
 
     if valid:
         extractor.save_to_json(data_dict, json_file)

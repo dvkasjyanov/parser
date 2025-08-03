@@ -1,16 +1,16 @@
 import os
 import ast  # Для адекватной обработки спецсимволов по типу '\n'
-from dotenv import load_dotenv
 import pytest
 import json
 
 from extractor.extractor import Extractor
+from utils.config import Config
 
 
 # Данные для тестов хранятся в data/test_data
 
-load_dotenv()
-test_data_dir = os.environ.get('TEST_DATA_DIR', 'data/test_data')
+config = Config()
+test_data_dir = config.test_data_dir
 test_extractor_dir = os.path.join(test_data_dir, 'test_extractor')
 
 txt_files = sorted([f for f in os.listdir(test_extractor_dir) if f.endswith('.txt')])

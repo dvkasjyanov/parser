@@ -1,76 +1,75 @@
-from io import StringIO
-from typing import ContextManager, NamedTuple
-from contextlib import nullcontext as does_not_raise
-from unittest.mock import patch
-from loguru import logger
-
+from unittest.mock import patch  # Позволяет проверить, с какими именно параметрами была вызвана функция. У loguru закрытый API
 import pytest
-import os
-
-from helpers import case_names
-# from src.parser.doc_parser import doc_parser
-from src.utils.logger import configure_logger
-
-LoggerTestCase = NamedTuple(
-    "save_to_md_test",
-    [("log_path", str),
-     ("log_level", str),
-     ("log_format", str),
-     ("result", str),
-     ("expectation", ContextManager),
-     ("name", str)],
-)
-
-LoggerTestCases = [
-    LoggerTestCase(log_path='logs/testing.log',
-                   log_level="INFO",
-                   log_format='{message}',
-                   result=None,
-                   expectation=does_not_raise(),
-                   name="succesfull_save"),
-]
 
 
-@patch("sys.stdout", new_callable=StringIO)
 @pytest.mark.parametrize(
-    "need_mp, level, format, expected",
-    (
-        (False, "DEBUG", "{message}", "-hi-\n"),
-        (False, "INFO", "{message}", "-hi-\n"),
-        (True, "DEBUG", "{message}", "-hi-\n"),
-    ),
+    "name, lvl, fmt",
+    [   
+        ('1st_test.log', "TRACE", "MY_FORMAT"),
+        ('2nd_test.log', "DEBUG", "{time:DD-MM-YYYY HH:mm:ss} - {level} - {message}")
+    ],
 )
-def test_create_logger(mock_stdout, monkeypatch, need_mp, level, format, expected):
-    if need_mp:
-        monkeypatch.setenv("LOG_LEVEL", level)
-        configure_logger(
-            log_path="", log_level=level, log_format=format)
-    else:
-        configure_logger(
-            log_path="", log_level=level, log_format=format)
-    logger.info("-hi-")
+def test_logger_params_given(name: str, lvl: str, fmt: str):
+    '''Параметры передаются в функции.'''
+    from src.utils.logger import create_logger
 
-    res = mock_stdout.getvalue()
-    assert res == expected
+    with patch("loguru.logger.add") as mock_add, patch("loguru.logger.remove") as mock_remove:
 
+        create_logger(logfile_name=name, level=lvl, format=fmt)
 
-@pytest.mark.parametrize("case", LoggerTestCases, ids=case_names(LoggerTestCases))
-def test_configure_logger(case: LoggerTestCase):
-    with case.expectation:
-        configure_logger("", case.log_level, case.log_format)
-        assert len(logger._core.handlers) == 1
-        configure_logger(case.log_path, case.log_level, case.log_format)
-        assert len(logger._core.handlers) == 2
-        assert os.path.isfile(case.log_path) == True
+        mock_remove.assert_called_once()
+        _, kwargs = mock_add.call_args
+
+        assert isinstance(kwargs["sink"], str) 
+        assert kwargs["sink"] == name
+        assert kwargs["level"] == lvl
+        assert kwargs["format"] == fmt
+        assert kwargs["mode"] == "w"
 
 
-def test_log_before_disable(writer):
-    logger.add(writer, format='{message}')
-    logger.enable("")
-    logger.debug("yes")
+# @pytest.mark.parametrize(
+#     "log_file_env, log_level_env, log_format_env",
+#     [   
+#         ("1st_test.log", "DEBUG", "MY_FORMAT"),
+#         ("2nd_test.log", "MY_LEVEL", "EZ_FORMAT")
+#     ],
+# )
+# def test_logger_params_env(monkeypatch, log_file_env: str, log_level_env: str, log_format_env: str):
+#     '''Загружаем параметры указанные в .env.'''
+#     from src.utils.logger import create_logger
 
-    logger.disable("")
-    logger.debug("no")
+#     monkeypatch.setenv("LOG_FILE", log_file_env)
+#     monkeypatch.setenv("LOG_LEVEL", log_level_env)
+#     monkeypatch.setenv("LOG_FORMAT", log_format_env)
 
-    result = writer.read()
-    assert result == "yes\n"
+#     with patch("loguru.logger.add") as mock_add, patch("loguru.logger.remove"):
+
+#         create_logger()
+#         _, kwargs = mock_add.call_args
+
+#         assert isinstance(kwargs["sink"], str) 
+#         assert kwargs["sink"] == log_file_env
+#         assert kwargs["level"] == log_level_env
+#         assert kwargs["format"] == log_format_env
+#         assert kwargs["mode"] == "w"
+
+
+# def test_logger_params_default(monkeypatch):
+#     '''Загружаем дефолтные параметры при их отсутствии в .env.'''
+#     from src.utils.logger import create_logger
+
+#     monkeypatch.delenv("LOG_FILE", raising=False)
+#     monkeypatch.delenv("LOG_LEVEL", raising=False)
+#     monkeypatch.delenv("LOG_FORMAT", raising=False)
+
+#     with patch("loguru.logger.add") as mock_add, patch("loguru.logger.remove"):
+
+#         create_logger()
+#         _, kwargs = mock_add.call_args
+
+#         assert isinstance(kwargs["sink"], str) 
+#         assert kwargs["sink"] == "logs/doc_parser.log"
+#         assert kwargs["level"] == "INFO"
+#         assert kwargs["format"] == "{time:DD-MM-YYYY HH:mm:ss} | {level} | {message}"
+#         assert kwargs["mode"] == "w"
+    

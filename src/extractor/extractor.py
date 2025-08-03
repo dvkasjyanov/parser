@@ -1,4 +1,3 @@
-import json
 import re
 from typing import Optional
 from loguru import logger
@@ -126,14 +125,3 @@ class Extractor:
                 logger.warning(f"При парсинге поле 'Дополнительная информация' оказалось пустым. Проверьте файл и шаблон регулярного выражения.")
 
         return dict_parse
-    
-
-    def save_to_json(self, data_dict: dict, filename: str):
-        """Сохраняет словарь в .json файл.
-
-        Args:
-            data_dict (dict): Данные для сохранения.
-            filename (str): Имя .json файла.
-        """
-        with open(filename, "w", encoding="utf-8") as f:
-            json.dump(data_dict, f, ensure_ascii=False, indent=4)

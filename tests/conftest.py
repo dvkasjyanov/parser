@@ -49,6 +49,17 @@ def root_folder(test_root_folder: str) -> str:
 
 
 @pytest.fixture
+def test_data_dir(root_folder: str) -> str:
+    """Определяет директорию с тестовыми данными.
+    
+    Returns:
+        str: Абсолютный путь к корню тестовых данных.
+    """
+    
+    return os.path.join(root_folder, "data/test_data")
+
+
+@pytest.fixture
 def writer():
     def w(message):
         w.written.append(message)

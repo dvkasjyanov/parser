@@ -1,12 +1,13 @@
-import os
-import ast  # Для обработки текстовых файлов
+import ast
+import os  # Для обработки текстовых файлов
 import pytest
-from dotenv import load_dotenv
 
 from reader.reader import Reader
+from utils.config import Config
 
-load_dotenv()
-test_data_dir = os.environ.get('TEST_DATA_DIR', 'data/test_data')
+
+config = Config()
+test_data_dir = config.test_data_dir
 test_reader_dir = os.path.join(test_data_dir, 'test_reader')
 
 all_files = os.listdir(test_reader_dir)

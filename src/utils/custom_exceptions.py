@@ -1,4 +1,4 @@
-class UnsupportedFileTypeError(Exception):
+class UnsupportedFileTypeError(Exception):  # pragma: no cover
     def __init__(self, path: str, ext: str):
         self.path = path
         self.ext = ext

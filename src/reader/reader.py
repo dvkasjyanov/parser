@@ -1,6 +1,7 @@
 import os
+from io import BytesIO
 from docx import Document
-from pypdf import PdfReader
+import fitz
 from loguru import logger
 
 from utils.custom_exceptions import UnsupportedFileTypeError    
@@ -28,50 +29,41 @@ class Reader:
         return wrapper
     
     @prettifier
-    def read_file(self, filepath: str) -> str:
+    def read_file(self, filename: str, file_bytes: bytes) -> str:
         """
-        Читает текст из файлов .docx и .pdf.
+        Читает текст из бинарных файлов .docx и .pdf.
 
         Args:
-            filepath(str): Путь до файла.
+            filename (str): Имя файла.
+            fily_bytes (bytes): Содержимое файла в двоичном формате.
         Returns:
             text(str): Текст, извлеченный из файла.
         """
 
-        _, ext = os.path.splitext(filepath)
+        _, ext = os.path.splitext(filename)
 
         # logger
-        logger.info(f"Обработка файла: {filepath} | Расширение: {ext}")
+        logger.info(f"Обработка файла: {filename} | Расширение: {ext}")
 
-
+        # TODO: Допилить исключения
         try:
             match ext:
                 case ".docx":
-                    return self.read_file_docx(filepath) 
+                    return self._read_file_docx(file_bytes) 
                 case ".pdf":
-                    return self.read_file_pdf(filepath) 
+                    return self._read_file_pdf(file_bytes) 
                 case _:
-                    raise UnsupportedFileTypeError(filepath, ext)
+                    raise UnsupportedFileTypeError(filename, ext)
             
         except Exception as e:
-            logger.exception(f"Ошибка при обработке файла: {filepath}")
+            logger.exception(f"Ошибка при обработке файла: {filename}")
             raise  # Проброс ошибки
 
 
-    def read_file_docx(self, filepath: str) -> str:
-        text = []
-        document = Document(filepath)
-        for paragraph in document.paragraphs:
-            if paragraph == '':
-                continue
-            text.append(paragraph.text)
-        text = '\n'.join(text)
-        return text
+    def _read_file_docx(self, file_bytes: bytes) -> str:
+        doc = Document(BytesIO(file_bytes))
+        return '\n'.join(p.text for p in doc.paragraphs)
 
-    def read_file_pdf(self, filepath: str) -> str:
-        text = ''
-        reader = PdfReader(filepath)
-        for page in reader.pages:
-            if page.extract_text():
-                text += page.extract_text()
-        return text
+    def _read_file_pdf(self, file_bytes: bytes) -> str:
+        with fitz.open(stream=file_bytes, filetype='pdf') as doc:
+            return '\n'.join(page.get_text() for page in doc)
