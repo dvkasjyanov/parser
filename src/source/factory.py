@@ -13,6 +13,6 @@ def get_source_from_config() -> BaseSource:
     elif config.source_type == 'imap':
         return IMAPSource()
     
-    else:
-        # TODO: Допилить исключение
-        return ValueError(f"Неизвестный источник: {config.source_type}")
+    # TODO: Допилить исключение
+    # else:
+    #     return ValueError(f"Неизвестный источник: {config.source_type}")

@@ -1,6 +1,6 @@
 import pytest
 
-from extractor.extractor import Extractor
+from parser.parser import Parser
 
 
 @pytest.mark.parametrize(
@@ -14,15 +14,15 @@ from extractor.extractor import Extractor
 def test_save_to_json(tmp_path: str, data_dict: dict, filename: str, valid: bool):
     json_file = tmp_path / filename
 
-    extractor = Extractor()
+    parser = Parser()
     # TODO: Создавать отдельный тестовый экземпляр класса
 
     if valid:
-        extractor.save_to_json(data_dict, json_file)
+        parser.save_to_json(data_dict, json_file)
         
         assert json_file.parent.exists()
         assert json_file.exists(), "JSON-файл не был создан."
         assert json_file.name == filename
     else:
         with pytest.raises(FileNotFoundError):
-            extractor.save_to_json(data_dict, json_file)
+            parser.save_to_json(data_dict, json_file)

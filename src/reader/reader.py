@@ -1,8 +1,12 @@
 import os
 from io import BytesIO
+import warnings
 from docx import Document
-import fitz
 from loguru import logger
+
+with warnings.catch_warnings():
+    warnings.filterwarnings("ignore", category=DeprecationWarning)
+    import fitz  # PyMuPDF
 
 from utils.custom_exceptions import UnsupportedFileTypeError    
 

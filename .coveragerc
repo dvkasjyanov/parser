@@ -2,3 +2,4 @@
 omit = 
     src/main.py
     src/utils/custom_exceptions.py
+    src/utils/config.py  # Тестировать на наличие только одного экземляра не считаю нужным, так как Config наследуется от Singleton

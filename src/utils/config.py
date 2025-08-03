@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from examples.w4classes.singleton import Singleton
 
 
+# Тестировать на наличие только одного экземляра не считаю нужным, так как Config наследуется от Singleton
 class Config(metaclass=Singleton):
     def __init__(self):
         load_dotenv()

@@ -16,3 +16,5 @@ class LocalSource(BaseSource):
                 with open(input_path, 'rb') as f:
                     yield filename, f.read()  # get_files - генератор
 
+# TODO: Допилить исключения
+
