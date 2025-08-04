@@ -16,3 +16,6 @@ def get_source_from_config() -> BaseSource:
     # TODO: Допилить исключение
     # else:
     #     return ValueError(f"Неизвестный источник: {config.source_type}")
+
+
+    # TODO: Работа с несколькими источниками

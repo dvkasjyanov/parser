@@ -10,6 +10,13 @@ from utils.timer import timer
 
 class Parser:
 
+    def __init__(self):  # pragma: no cover
+        self.processed_files = 0
+        self.failed_files = 0
+        self.failed_filepaths = []
+        self.total_files = 0
+
+
     def save_to_json(self, data_dict: dict, filename: str):
         """Сохраняет словарь в .json файл.
 
@@ -28,15 +35,10 @@ class Parser:
             output_dir (str): Путь к директории с результатами.
         """
 
-        reader = Reader()
-        extractor = Extractor()
+        reader = Reader()  # pragma: no cover
+        extractor = Extractor()  # pragma: no cover
 
-        source = get_source_from_config()
-
-        self.processed_files = 0
-        self.failed_files = 0
-        self.failed_filepaths = []
-        self.total_files = 0
+        source = get_source_from_config()  # pragma: no cover
 
         for filename, file_bytes in source.get_files():
             

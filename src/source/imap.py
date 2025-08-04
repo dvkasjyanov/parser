@@ -1,6 +1,3 @@
-import imaplib
-import socket
-import ssl
 from imap_tools import MailBox
 from typing import Iterable, Tuple
 

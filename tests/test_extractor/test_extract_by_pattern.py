@@ -15,3 +15,19 @@ from src.extractor.extractor import Extractor
 def test_extract_by_pattern(pattern, text, expected_text):
     extractor = Extractor()
     assert extractor.extract_by_pattern(pattern, text) == expected_text
+
+
+def test_extract_by_pattern_with_groups():
+    extractor = Extractor()
+    text = "Имя: Иван Фамилия: Иванов Отчество: Иванович"
+    pattern = r"Имя:\s+(\w+)\s+Фамилия:\s+(\w+)\s+Отчество:\s+(\w+)"
+    result = extractor.extract_by_pattern(pattern, text, groups=[1, 3])
+    assert result == "Иван Иванович"
+
+
+def test_extract_by_pattern_with_index_error():
+    extractor = Extractor()
+    text = "Имя: Иван Фамилия: Иванов"
+    pattern = r"Имя:\s+(\w+)\s+Фамилия:\s+(\w+)"
+    result = extractor.extract_by_pattern(pattern, text, groups=[1, 2, 3])
+    assert result == "Иван Иванов"

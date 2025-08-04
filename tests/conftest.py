@@ -2,6 +2,7 @@ import inspect
 import os
 import sys
 import pytest
+from pathlib import Path
 
 from helpers import str_to_bool
 
@@ -69,3 +70,29 @@ def writer():
     w.clear = lambda: w.written.clear()
 
     return w
+
+
+
+@pytest.fixture
+def temp_input_dir_valid(tmp_path):
+    '''Временная папка с корректными тестовыми данными.'''
+    pdf_file = tmp_path / "test_case_1.pdf"
+    pdf_file.write_bytes(b"%PDF-1.4 test")
+
+    docx_file = tmp_path / "test_case_2.docx"
+    docx_file.write_bytes(b"PK\x03\x04 test")
+
+    return tmp_path
+
+
+@pytest.fixture
+def temp_input_dir_invalid(tmp_path):
+    '''Временная папка с некорректными тестовыми данными.'''
+
+    txt_file = tmp_path / "bad_ext.txt"
+    txt_file.write_text("Should not be read")
+
+    doc_file = tmp_path / "bad_ext.doc"
+    doc_file.write_bytes("Should not be read")
+
+    return tmp_path

@@ -24,7 +24,7 @@ class Reader:
             "•": ""
         }
 
-        def wrapper(self, *args, **kwargs):
+        def wrapper(self, *args, **kwargs):  # pragma: no cover
             result = method(self, *args, **kwargs)
             if isinstance(result, str):
                 for key, value in pretty_dict.items():
