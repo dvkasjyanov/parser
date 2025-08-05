@@ -4,35 +4,35 @@ from pathlib import Path
 from typing_extensions import Self
 
 
-# class Config:
-#     _instance = None
+class Config:
+    _instance = None
 
-#     def __new__(cls):
-#         if not isinstance(cls._instance, cls):
-#             cls._instance = object.__new__(cls)
-#         return cls._instance
+    def __new__(cls):
+        if not isinstance(cls._instance, cls):
+            cls._instance = object.__new__(cls)
+        return cls._instance
 
-#     def __init__(self) -> None:
-#         current_dir = Path(
-#             os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
-#         )
+    def __init__(self) -> None:
+        current_dir = Path(
+            os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
+        )
 
-#         self._root_dir = current_dir.parent.parent
-#         # self.param1: str | int | None = None
+        self._root_dir = current_dir.parent.parent
+        # self.param1: str | int | None = None
 
-#     @property
-#     def root_dir(self) -> Path:
-#         return self._root_dir
+    @property
+    def root_dir(self) -> Path:
+        return self._root_dir
 
 
-# cfg1 = Config()
-# print(cfg1.root_dir)
-# # Плохой пример, только для проверки
-# cfg1.param1 = 1
-# print(cfg1.param1)
+cfg1 = Config()
+print(cfg1.root_dir)
+# Плохой пример, только для проверки
+cfg1.param1 = 1
+print(cfg1.param1)
 
-# cfg2 = Config()
-# print(cfg2.param1)
+cfg2 = Config()
+print(cfg2.param1)
 
 
 # -------------

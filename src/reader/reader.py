@@ -11,6 +11,7 @@ with warnings.catch_warnings():
 from utils.custom_exceptions import UnsupportedFileTypeError    
 
 class Reader:
+    """Класс, отвечающий за извлечение текста из файлов."""
 
     @staticmethod
     def prettifier(method):
@@ -49,7 +50,6 @@ class Reader:
         # logger
         logger.info(f"Обработка файла: {filename} | Расширение: {ext}")
 
-        # TODO: Допилить исключения
         try:
             match ext:
                 case ".docx":
@@ -60,7 +60,7 @@ class Reader:
                     raise UnsupportedFileTypeError(filename, ext)
             
         except Exception as e:
-            logger.exception(f"Ошибка при обработке файла: {filename}")
+            logger.error(f"Ошибка при обработке файла: {filename}")
             raise  # Проброс ошибки
 
 

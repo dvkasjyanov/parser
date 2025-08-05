@@ -14,5 +14,5 @@ if __name__ == '__main__':
         format=config.log_format
     )
 
-    parser = Parser()
+    parser = Parser(config)
     parser.parse_docs(config.output_dir)

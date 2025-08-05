@@ -1,23 +1,36 @@
 import os
 from dotenv import load_dotenv
 
-from examples.w4classes.singleton import Singleton
+from utils.singleton import Singleton
 
 
 class Config(metaclass=Singleton):
+    """
+    Класс, вытягивающий переменные окружения из файла .env.
+    
+    Существует только в единственном экземпляре (метакласс - синглетон); 
+    это гарантирует неизменность настроек на время исполнения программы. 
+    """
+
     def __init__(self):
         load_dotenv()
+        
+        # Тип источника данных.
         self.source_type = os.environ.get('SOURCE_TYPE', 'local')
 
+        # Локальные настройки.
         self.input_dir = os.environ.get('INPUT_DIR', 'data/cv_examples')
         self.test_data_dir = os.environ.get('TEST_DATA_DIR', 'data/test_data')
         self.output_dir = os.environ.get('OUTPUT_DIR', 'output/')
 
+        # Настройки логера.
         self.log_dir = os.environ.get('LOG_DIR', 'logs/')
         self.log_file = os.environ.get('LOG_FILE', "logs/doc_parser.log")
         self.log_test_file = os.environ.get('LOG_TEST_FILE', "logs/log_test_file.log")
         self.log_level = os.environ.get('LOG_LEVEL', "INFO")
         self.log_format = os.environ.get('LOG_FORMAT', "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}")
 
-        self.mail_username = os.environ.get('MAIL_USERNAME', 'it2go.development@gmail.com')
-        self.mail_password = os.environ.get('MAIL_PASSWORD', 'oivg irga ymdq yrsn')
+        # Настройки email.
+        self.mail_host = os.environ.get('MAIL_HOST')
+        self.mail_username = os.environ.get('MAIL_USERNAME')
+        self.mail_password = os.environ.get('MAIL_PASSWORD')

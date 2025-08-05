@@ -1,6 +1,7 @@
 import pytest
 
 from parser.parser import Parser
+from tests.helpers import MockConfig
 
 
 @pytest.mark.parametrize(
@@ -14,7 +15,8 @@ from parser.parser import Parser
 def test_save_to_json(tmp_path: str, data_dict: dict, filename: str, valid: bool):
     json_file = tmp_path / filename
 
-    parser = Parser()
+    config = MockConfig()
+    parser = Parser(config)
     # TODO: Создавать отдельный тестовый экземпляр класса
 
     if valid:

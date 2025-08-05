@@ -2,6 +2,7 @@ import os
 import json
 from loguru import logger
 
+from utils.config import Config
 from source.factory import get_source_from_config
 from reader.reader import Reader
 from extractor.extractor import Extractor
@@ -9,8 +10,12 @@ from utils.timer import timer
 
 
 class Parser:
+    """Класс-оркестратор, управляющий работой других модулей. 
+    Обеспечивает парсинг файлов и сохранение результатов."""
 
-    def __init__(self):  # pragma: no cover
+    def __init__(self, config: Config):  # pragma: no cover
+        self.config = config
+        
         self.processed_files = 0
         self.failed_files = 0
         self.failed_filepaths = []
@@ -29,7 +34,7 @@ class Parser:
 
     @timer
     def parse_docs(self, output_dir: str):
-        """Обрабатывает все файлы (локальные, email или Telegram) и сохраняет результат в output_dir.
+        """Обрабатывает все файлы в зависимости от источника (локально, через email или Telegram) и сохраняет результат в output_dir.
 
         Args:
             output_dir (str): Путь к директории с результатами.
@@ -38,9 +43,9 @@ class Parser:
         reader = Reader()  # pragma: no cover
         extractor = Extractor()  # pragma: no cover
 
-        source = get_source_from_config()  # pragma: no cover
+        source = get_source_from_config(self.config)  # pragma: no cover
 
-        for filename, file_bytes in source.get_files():
+        for filename, file_bytes in source.get_files_from_source():
             
             try:
                 cv_str = reader.read_file(filename, file_bytes)  # Читаем житие (CV, или Curriculum Vitae)
@@ -52,21 +57,22 @@ class Parser:
 
                 self.save_to_json(data_dict, output_path)
                 self.processed_files += 1
-                self.total_files += 1
                 # logger
                 logger.info(f'Файл обработан. Сохранен в: {output_path}')
 
             except Exception as e:
                 self.failed_files += 1
-                self.total_files += 1
                 self.failed_filepaths.append(filename)
                 # logger
                 logger.error(f"Ошибка при обработке файла {filename}: {e}")  
+
+            finally:
+                self.total_files += 1
 
         # logger
         logger.success(f"Файлов успешно обработано: {self.processed_files}/{self.total_files}")
         
         if self.failed_filepaths:
             # logger
-            logger.warning(f"Файлов с ошибками: {self.failed_files}/{self.total_files}")
-            logger.warning(f"Файлы с ошибками:\n" + "\n".join(self.failed_filepaths))
+            logger.warning(f"Файлов с ошибками: {self.failed_files}/{self.total_files}\n \
+                           Список проблемных файлов:\n" + "\n".join(self.failed_filepaths))

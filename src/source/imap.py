@@ -8,27 +8,37 @@ from utils.config import Config
 
 
 class IMAPSource(BaseSource):    
-    def __init__(self):
-        config = Config()
-        self.mail_username = config.mail_username
-        self.mail_password = config.mail_password
+    """Класс, отвечающий за работу с вложениями писем на электронной почте."""
 
-    def get_files(self) -> Iterable[Tuple[str, bytes]]:
+    def __init__(self, config: Config):
+        self.config = config
 
-        # try:
-        with MailBox('imap.gmail.com').login(self.mail_username, self.mail_password, "Inbox") as mb:
-            logger.success(f"Подключение к {self.mail_username} через IMAP установлено.")
-            for msg in mb.fetch():
-                for att in msg.attachments:
-                    if att.filename.endswith(('.docx', '.pdf')):
-                        yield att.filename, att.payload  # get_files - генератор
+    def connect(self):
+        '''Подключение к почте via IMAP.'''
+        mailbox = MailBox(self.config.mail_host)
+        mailbox.login(self.config.mail_username, self.config.mail_password, "Inbox")
+        return mailbox
 
-        # TODO: Допилить исключения                            
-        # except imaplib.IMAP4.error:
-        #     logger.error("Неверные логин или пароль.")
-        # except socket.gaierror:
-        #     logger.error("Ошибка сети или неправильный адрес IMAP-сервера.")
-        # except ssl.SSLError:
-        #     logger.error("Проблема с SSL-соединением.")
-        # except Exception as e:
-        #     logger.error(f"Другая ошибка: {e}")
+    def get_files_from_source(self) -> Iterable[Tuple[str, bytes]]:
+
+        try:
+            with self.connect() as mb:
+                logger.success(f"Подключение к {self.config.mail_username} через IMAP установлено.")
+                for msg in mb.fetch():
+                    for att in msg.attachments:
+                        result = self.read_file_safe(att.filename, lambda: att.payload)
+                        if result is not None:
+                            yield result  # get_files - генератор 
+
+        except Exception as e:
+            logger.error(f"Ошибка IMAP: {e}")
+
+# TODO: Конкретизировать исключения                            
+# except imaplib.IMAP4.error:
+#     logger.error("Неверные логин или пароль.")
+# except socket.gaierror:
+#     logger.error("Ошибка сети или неправильный адрес IMAP-сервера.")
+# except ssl.SSLError:
+#     logger.error("Проблема с SSL-соединением.")
+# except Exception as e:
+#     logger.error(f"Другая ошибка: {e}")

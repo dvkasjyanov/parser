@@ -1,6 +1,7 @@
 import inspect
 import os
 import sys
+from types import SimpleNamespace
 import pytest
 from pathlib import Path
 
@@ -73,6 +74,8 @@ def writer():
 
 
 
+
+
 @pytest.fixture
 def temp_input_dir_valid(tmp_path):
     '''Временная папка с корректными тестовыми данными.'''
@@ -96,3 +99,4 @@ def temp_input_dir_invalid(tmp_path):
     doc_file.write_bytes("Should not be read")
 
     return tmp_path
+

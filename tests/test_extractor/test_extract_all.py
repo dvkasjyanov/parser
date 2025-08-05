@@ -5,12 +5,13 @@ import pytest
 import json
 
 from extractor.extractor import Extractor
-from utils.config import Config
+from tests.helpers import MockConfig
 
 
 # Данные для тестов хранятся в data/test_data
 
-config = Config()
+config = MockConfig()
+
 test_data_dir = config.test_data_dir
 test_extractor_dir = os.path.join(test_data_dir, 'test_extractor')
 

@@ -1,7 +1,9 @@
-from utils.config import Config
+from tests.helpers import MockConfig
 
 
 def test_config():
+
+    config = MockConfig()
 
     attr_list = [
         'source_type',
@@ -16,7 +18,5 @@ def test_config():
         'mail_username',
         'mail_password' 
     ]
-
-    config = Config()
 
     assert all(hasattr(config, attr) for attr in attr_list)

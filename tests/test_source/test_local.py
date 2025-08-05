@@ -1,17 +1,16 @@
 import pytest
-from examples.w4classes.singleton import Singleton
+from tests.helpers import MockConfig
 from source.local import LocalSource
-from utils.config import Config
 from utils.custom_exceptions import UnsupportedFileTypeError
 
+# TODO: ДОПИЛИТЬ!
+def test_get_files_from_source_valid(monkeypatch, temp_input_dir_valid):
 
-def test_get_files_valid(monkeypatch, temp_input_dir_valid):
-    Singleton._instances.pop(Config, None)
+    monkeypatch.setenv("tests.helpers.MockConfig.input_dir", str(temp_input_dir_valid))
+    config = MockConfig()
 
-    monkeypatch.setenv("INPUT_DIR", str(temp_input_dir_valid))
-
-    src = LocalSource()
-    files = list(src.get_files())
+    src = LocalSource(config)
+    files = list(src.get_files_from_source())
 
     filenames = [name for name, _ in files]
     assert "test_case_1.pdf" in filenames
