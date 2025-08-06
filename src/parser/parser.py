@@ -45,7 +45,7 @@ class Parser:
 
         source = get_source_from_config(self.config)  # pragma: no cover
 
-        for filename, file_bytes in source.get_files_from_source():
+        for filename, file_bytes in source.pypeline():
             
             try:
                 cv_str = reader.read_file(filename, file_bytes)  # Читаем житие (CV, или Curriculum Vitae)

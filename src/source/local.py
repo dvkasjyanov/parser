@@ -8,9 +8,6 @@ from utils.config import Config
 
 class LocalSource(BaseSource):
     """Класс, отвечающий за работу с файлами, сохранёнными в локальной директории."""
-    
-    def __init__(self, config: Config) -> None:
-        self.config = config
 
     def get_files_from_source(self) -> Iterable[Tuple[str, bytes]]:
         
@@ -21,6 +18,6 @@ class LocalSource(BaseSource):
                 with open(input_path, 'rb') as f:
                     return f.read()  
                 
-            result = self.read_file_safe(filename, _read)
+            result = self.fetch_binary_safe(filename, _read)
             if result is not None:
-                yield result  # get_files - генератор 
+                yield result  # get_files_from_source - генератор 

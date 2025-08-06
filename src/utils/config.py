@@ -18,6 +18,9 @@ class Config(metaclass=Singleton):
         # Тип источника данных.
         self.source_type = os.environ.get('SOURCE_TYPE', 'local')
 
+        # Обработка файлов .docx и .pdf, архивов .zip или всё вместе.
+        self.processing_mode = os.environ.get('PROCESSING_MODE', 'files')
+
         # Локальные настройки.
         self.input_dir = os.environ.get('INPUT_DIR', 'data/cv_examples')
         self.test_data_dir = os.environ.get('TEST_DATA_DIR', 'data/test_data')

@@ -11,7 +11,7 @@ with warnings.catch_warnings():
 from utils.custom_exceptions import UnsupportedFileTypeError    
 
 class Reader:
-    """Класс, отвечающий за извлечение текста из файлов."""
+    """Класс, отвечающий за извлечение текста из файла."""
 
     @staticmethod
     def prettifier(method):
