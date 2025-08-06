@@ -4,6 +4,9 @@
 # Источник для парсера (локальная директория, почта или Telegram)
 SOURCE_TYPE='imap'  # local, imap, telegram
 
+# Режим работы (файлы, архивы)
+PROCESSING_MODE='files'  # files, archives
+
 # Локальные настройки
 INPUT_DIR="data/cv_examples"
 TEST_DATA_DIR="data/test_data"

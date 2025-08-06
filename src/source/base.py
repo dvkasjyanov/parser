@@ -86,8 +86,5 @@ class BaseSource(ABC):
                 yield from self.get_docs_from_source()
             case 'archives':
                 yield from self.get_archives_from_source()
-            case 'both':
-                yield from self.get_docs_from_source()
-                yield from self.get_archives_from_source()
             case _:
                 raise ValueError(f"Неизвестный режим обработки: {self.config.processing_mode}")
