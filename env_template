@@ -1,14 +1,26 @@
 # Шаблон для переменных окружения
 
-# from dotenv import load_dotenv()
-# Загрузка с помощью load_dotenv()
 
+# Источник для парсера (локальная директория, почта или Telegram)
+SOURCE_TYPE='imap'  # local, imap, telegram
+
+# Режим работы (файлы, архивы)
+PROCESSING_MODE='files'  # files, archives
+
+# Локальные настройки
 INPUT_DIR="data/cv_examples"
+TEST_DATA_DIR="data/test_data"
 OUTPUT_DIR="output/"
 PYTHONPATH="src/"
 
 # Параметры для логгера
 LOG_DIR="logs/"
 LOG_FILE="logs/doc_parser.log"
+LOG_TEST_FILE="logs/log_test_file.log"
 LOG_LEVEL="INFO"
 LOG_FORMAT="{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"
+
+# Параметры для почты
+MAIL_HOST='imap.your_mail.com'
+MAIL_USERNAME='username@your_mail.com'
+MAIL_PASSWORD='xxxx xxxx xxxx xxxx'

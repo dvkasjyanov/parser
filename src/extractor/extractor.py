@@ -1,10 +1,10 @@
-import json
 import re
 from typing import Optional
 from loguru import logger
 
 
 class Extractor:
+    """Достаёт информацию из текста по шаблонам регулярных выражений."""
 
     # Шаблоны для парсинга.
     _dict_re_templates = {
@@ -72,11 +72,11 @@ class Extractor:
                     continue
             return ' '.join(parts).strip()
         else:
-            return match.group(1).strip() if match.group(1) else ''
+            return match.group(1).strip()
         
 
     def extract_additional_data(self, text: str, intermediate_parse: dict) -> str:
-        '''Парсит текст с дополнительной информацией.
+        '''Парсит дополнительную информацию на основе готового парсинга основных полей.
         
         Args:
             text (str): Текст документа, который нужно распарсить.
@@ -122,18 +122,7 @@ class Extractor:
 
         dict_parse['Дополнительная информация'] = self.extract_additional_data(text, dict_parse)
         if not dict_parse['Дополнительная информация']:
-                # logger
-                logger.warning(f"При парсинге поле 'Дополнительная информация' оказалось пустым. Проверьте файл и шаблон регулярного выражения.")
+            # logger
+            logger.warning("При парсинге поле 'Дополнительная информация' оказалось пустым. Проверьте файл и шаблон регулярного выражения.")
 
         return dict_parse
-    
-
-    def save_to_json(self, data_dict: dict, filename: str):
-        """Сохраняет словарь в .json файл.
-
-        Args:
-            data_dict (dict): Данные для сохранения.
-            filename (str): Имя .json файла.
-        """
-        with open(filename, "w", encoding="utf-8") as f:
-            json.dump(data_dict, f, ensure_ascii=False, indent=4)

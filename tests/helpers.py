@@ -82,3 +82,21 @@ def str_to_bool(val: str | None, default: bool = False) -> bool:
             return default
     except AttributeError:
         return default
+    
+
+class MockConfig:
+    source_type = 'test_source'
+
+    input_dir = '/tmp/input'
+    test_data_dir = 'data/test_data'
+    output_dir = '/tmp/output'
+
+    log_dir = '/tmp/logs'
+    log_file = 'app.log'
+    log_test_file = 'test.log'
+    log_level = 'DEBUG'
+    log_format = '%(levelname)s:%(message)s'
+
+    mail_host = 'imap.test.com'
+    mail_username = 'user@test.com'
+    mail_password = 'qwerty123'

@@ -1,18 +1,18 @@
-import os
-from dotenv import load_dotenv
+from utils.config import Config
 
 from parser.parser import Parser
 from utils.logger import create_logger
 
 
-if __name__ == '__main__':  # pragma: no cover
+if __name__ == '__main__':
 
-    load_dotenv()
-    input_dir = os.environ.get('INPUT_DIR', 'data/cv_examples')
-    output_dir = os.environ.get('OUTPUT_DIR', 'output/')
-    log_dir = os.environ.get('LOG_DIR', 'logs/')
+    config = Config()
 
-    logger = create_logger(os.path.join(log_dir, 'doc_parser.log'))
+    logger = create_logger(
+        logfile_name=config.log_file,
+        level=config.log_level,
+        format=config.log_format
+    )
 
-    parser = Parser()
-    parser.parse_docs(input_dir, output_dir)
+    parser = Parser(config)
+    parser.parse_docs(config.output_dir)

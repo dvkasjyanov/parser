@@ -1,7 +1,3 @@
-"""Логирование:
-Логировать тип и путь обрабатываемого файла, а также все ошибки."""
-
-import os
 from typing import Optional
 import loguru
 
@@ -22,10 +18,10 @@ def create_logger(
         loguru.Logger: Новый логгер.
     """
 
-    # === Достаём дефолты из .env ===
-    logfile_name = logfile_name or os.getenv("LOG_FILE", "logs/doc_parser.log")  # Второй параметр getenv - по умолчанию.
-    level = level or os.getenv("LOG_LEVEL", "INFO")
-    format = format or os.getenv("LOG_FORMAT", "{time:DD-MM-YYYY HH:mm:ss} | {level} | {message}")
+    # === Достаём параметры ===
+    logfile_name = logfile_name
+    level = level
+    format = format
 
     # === Очистка всех handler/sink ===
     loguru.logger.remove()  
