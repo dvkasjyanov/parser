@@ -15,9 +15,12 @@ class BaseSource(ABC):
     '''Базовый абстрактный класс для работы с различными источниками (локальная директория, почта, Telegram etc.).
     Осуществляет фильтрацию файлов - передаёт в Parser только файлы с поддерживаемыми расширениями.'''
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config):  # pragma: no cover
         self.config = config
         self.supported_ext = (FileType.DOCX.value, FileType.PDF.value, FileType.ZIP.value)
+        
+        self.file_ext = (FileType.DOCX.value, FileType.PDF.value)
+        self.archive_ext = (FileType.ZIP.value)
 
 
     @abstractmethod
@@ -36,14 +39,14 @@ class BaseSource(ABC):
         """Функция для фильтрации документов из итератора get_files_from_source."""
         for filename, file_bytes in self.get_files_from_source():
             _, ext = os.path.splitext(filename)
-            if ext in ('.docx', '.pdf'):
+            if ext in self.file_ext:
                 yield filename, file_bytes
 
     def get_archives_from_source(self) -> Iterable[Tuple[str, bytes]]:
         """Функция для фильтрации и обработки архивов из итератора get_files_from_source."""
         for filename, file_bytes in self.get_files_from_source():
             _, ext = os.path.splitext(filename)
-            if ext == '.zip':
+            if ext in self.archive_ext:
                 with ZipFile(BytesIO(file_bytes)) as archive:
                     for inner_name in archive.namelist():
                         _, ext = os.path.splitext(inner_name)
@@ -53,7 +56,7 @@ class BaseSource(ABC):
 
 
     def ext_is_supported(self, ext: str) -> bool:
-        '''Проверяет, что файл с данным расширением действительно поддерживается.'''
+        '''Проверяет, данное расширение файла действительно поддерживается.'''
         return ext in self.supported_ext
     
     def fetch_binary_safe(self, filename: str, content_fetcher) -> Optional[Tuple[str, bytes]]:
@@ -66,7 +69,7 @@ class BaseSource(ABC):
         Returns:
             Tuple[str, bytes]: Кортеж из имени файла и его содержимого в двоичной форме.
         """
-        _, ext = os.path.splitext(filename)
+        ext = os.path.splitext(filename)[1]
 
         try:
             if self.ext_is_supported(ext):
@@ -76,7 +79,6 @@ class BaseSource(ABC):
             
         except UnsupportedFileTypeError:
             logger.error(f"Файл {filename} имеет неподдерживаемое расширение {ext}")
-            return None
 
 
     def pypeline(self) -> Iterable[Tuple[str, bytes]]:

@@ -4,7 +4,6 @@ from typing import Iterable, Tuple
 from loguru import logger
 
 from source.base import BaseSource
-from utils.config import Config
 
 
 class IMAPSource(BaseSource):    

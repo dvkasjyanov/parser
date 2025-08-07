@@ -15,4 +15,4 @@ if __name__ == '__main__':
     )
 
     parser = Parser(config)
-    parser.parse_docs(config.output_dir)
+    parser.parse_docs()

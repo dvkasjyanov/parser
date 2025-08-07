@@ -1,29 +1,26 @@
-import pytest
+from unittest.mock import mock_open, patch
+from src.source.local import LocalSource
 from tests.helpers import MockConfig
-from source.local import LocalSource
-from utils.custom_exceptions import UnsupportedFileTypeError
 
-# TODO: ДОПИЛИТЬ!
-def test_get_files_from_source_valid(monkeypatch, temp_input_dir_valid):
 
-    monkeypatch.setenv("tests.helpers.MockConfig.input_dir", str(temp_input_dir_valid))
+def test_get_files_from_source():
     config = MockConfig()
+    config.input_dir = 'fake_dir'
 
-    src = LocalSource(config)
-    files = list(src.get_files_from_source())
+    ls = LocalSource(config)
 
-    filenames = [name for name, _ in files]
-    assert "test_case_1.pdf" in filenames
-    assert "test_case_2.docx" in filenames
-    assert len(files) == 2
+    fake_files = ['a.docx', 'b.pdf']
+    fake_binary = b'fuz\nro\ndah'
+
+    with patch('os.listdir', return_value=fake_files), \
+         patch('builtins.open', mock_open(read_data=fake_binary)) as mocked_open, \
+         patch.object(ls, 'fetch_binary_safe', side_effect=lambda fn, cb: (fn, cb())) as mock_fetch:
+
+        results = list(ls.get_files_from_source())
 
 
-# def test_get_files_invalid(monkeypatch, temp_input_dir_invalid):
-#     Singleton._instances.pop(Config, None)
+    mocked_open.assert_any_call('fake_dir/a.docx', 'rb')
+    mocked_open.assert_any_call('fake_dir/b.pdf', 'rb')
 
-#     monkeypatch.setenv("INPUT_DIR", str(temp_input_dir_invalid))
-
-#     src = LocalSource()
-    
-#     with pytest.raises(UnsupportedFileTypeError) as ext_error:
-#         list(src.get_files())
+    assert mock_fetch.call_count == 2
+    assert results == [('a.docx', fake_binary), ('b.pdf', fake_binary)]

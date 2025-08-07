@@ -1,6 +1,9 @@
-from typing import Callable, List, Any, Dict, NamedTuple
-
+import fitz
 import pytest
+
+from io import BytesIO
+from typing import Callable, List, Any, Dict, NamedTuple
+from docx import Document
 
 
 BasicTestCase = NamedTuple(
@@ -84,8 +87,12 @@ def str_to_bool(val: str | None, default: bool = False) -> bool:
         return default
     
 
+
+    
+
 class MockConfig:
     source_type = 'test_source'
+    processing_mode = 'test_mode'
 
     input_dir = '/tmp/input'
     test_data_dir = 'data/test_data'
@@ -100,3 +107,39 @@ class MockConfig:
     mail_host = 'imap.test.com'
     mail_username = 'user@test.com'
     mail_password = 'qwerty123'
+
+
+
+def generate_docx_bytes(text="whatever\nswag"):
+    doc = Document()
+    doc.add_paragraph(text)
+    bio = BytesIO()
+    doc.save(bio)
+    return bio.getvalue()
+
+def generate_pdf_bytes(text="whatever\nswag"):
+    pdf = fitz.open()
+    page = pdf.new_page()
+    page.insert_text((50, 50), text)
+
+    buffer = BytesIO()
+    pdf.save(buffer)
+    return buffer.getvalue()
+
+
+from io import BytesIO
+from zipfile import ZipFile
+
+def create_zip_binary(files: dict[str, bytes]) -> bytes:
+    buffer = BytesIO()
+    with ZipFile(buffer, 'w') as zip_file:
+        for filename, content in files.items():
+            zip_file.writestr(filename, content)
+    return buffer.getvalue()
+
+def create_dummy_files(): 
+    return [
+        ('file1.docx', b'Foo\nBar'), 
+        ('file2.pdf', b'Fuz\nRo\nDah'), 
+        ('archive.zip', create_zip_binary({'file1.docx': b'Foo\nBar', 'file2.pdf': b'Fuz\nRo\nDah'}))
+    ]

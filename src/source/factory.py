@@ -6,8 +6,6 @@ from source.imap import IMAPSource
 
 def get_source_from_config(config: Config) -> BaseSource:
     """Выбирает конкретный источник в зависимости от параметра config.source_type."""
-    
-    # В будущем подключу возможность работать асинхронно с несколькими видами источников.
 
     if config.source_type == 'local':
         return LocalSource(config)
@@ -15,11 +13,8 @@ def get_source_from_config(config: Config) -> BaseSource:
     elif config.source_type == 'imap':
         return IMAPSource(config)
     
+    else:
+        raise ValueError(f"Неизвестный источник: {config.source_type}")
 
     
-# TODO: Допилить исключение
-# else:
-#     return ValueError(f"Неизвестный источник: {config.source_type}")
-
-
-# TODO: Работа с несколькими источниками
+# TODO: Работа с несколькими источниками асинхронно

@@ -1,11 +1,11 @@
 import inspect
 import os
 import sys
-from types import SimpleNamespace
 import pytest
-from pathlib import Path
+
 
 from helpers import str_to_bool
+from utils.singleton import Singleton
 
 
 current_dir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))  # type: ignore
@@ -73,7 +73,7 @@ def writer():
     return w
 
 
-
+#--------------------------------------------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -100,3 +100,7 @@ def temp_input_dir_invalid(tmp_path):
 
     return tmp_path
 
+
+@pytest.fixture
+def reset_singleton_instances():
+    Singleton._instances.clear()

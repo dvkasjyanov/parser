@@ -1,12 +1,9 @@
 import os
 from io import BytesIO
-import warnings
 from docx import Document
 from loguru import logger
 
-with warnings.catch_warnings():
-    warnings.filterwarnings("ignore", category=DeprecationWarning)
-    import fitz  # PyMuPDF
+import fitz 
 
 from utils.custom_exceptions import UnsupportedFileTypeError    
 
@@ -45,7 +42,7 @@ class Reader:
             text(str): Текст, извлеченный из файла.
         """
 
-        _, ext = os.path.splitext(filename)
+        ext = os.path.splitext(filename)[1]
 
         # logger
         logger.info(f"Обработка файла: {filename} | Расширение: {ext}")

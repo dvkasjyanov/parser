@@ -1,10 +1,8 @@
 import os
 from typing import Iterable, Tuple
 
-from loguru import logger
 from source.base import BaseSource
 
-from utils.config import Config
 
 class LocalSource(BaseSource):
     """Класс, отвечающий за работу с файлами, сохранёнными в локальной директории."""

@@ -12,7 +12,7 @@ class Config(metaclass=Singleton):
     это гарантирует неизменность настроек на время исполнения программы. 
     """
 
-    def __init__(self):
+    def __init__(self):  # pragma: no cover
         load_dotenv()
         
         # Тип источника данных.

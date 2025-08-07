@@ -7,6 +7,7 @@ def test_config():
 
     attr_list = [
         'source_type',
+        'processing_mode',
         'input_dir', 
         'test_data_dir',
         'output_dir',
@@ -15,6 +16,7 @@ def test_config():
         'log_test_file', 
         'log_level', 
         'log_format', 
+        'mail_host',
         'mail_username',
         'mail_password' 
     ]

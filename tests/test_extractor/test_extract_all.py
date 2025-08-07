@@ -10,9 +10,7 @@ from tests.helpers import MockConfig
 
 # Данные для тестов хранятся в data/test_data
 
-config = MockConfig()
-
-test_data_dir = config.test_data_dir
+test_data_dir = 'data/test_data'
 test_extractor_dir = os.path.join(test_data_dir, 'test_extractor')
 
 txt_files = sorted([f for f in os.listdir(test_extractor_dir) if f.endswith('.txt')])

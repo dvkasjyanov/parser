@@ -17,7 +17,6 @@ def test_save_to_json(tmp_path: str, data_dict: dict, filename: str, valid: bool
 
     config = MockConfig()
     parser = Parser(config)
-    # TODO: Создавать отдельный тестовый экземпляр класса
 
     if valid:
         parser.save_to_json(data_dict, json_file)

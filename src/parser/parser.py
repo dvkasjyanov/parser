@@ -33,12 +33,8 @@ class Parser:
             json.dump(data_dict, f, ensure_ascii=False, indent=4) 
 
     @timer
-    def parse_docs(self, output_dir: str):
-        """Обрабатывает все файлы в зависимости от источника (локально, через email или Telegram) и сохраняет результат в output_dir.
-
-        Args:
-            output_dir (str): Путь к директории с результатами.
-        """
+    def parse_docs(self):
+        """Обрабатывает все файлы в зависимости от источника (локально, через email или Telegram) и сохраняет результаты в формате json."""
 
         reader = Reader()  # pragma: no cover
         extractor = Extractor()  # pragma: no cover
@@ -51,9 +47,9 @@ class Parser:
                 cv_str = reader.read_file(filename, file_bytes)  # Читаем житие (CV, или Curriculum Vitae)
                 data_dict = extractor.extract_all(cv_str)  # Парсинг
 
-                filename_wo_ext, _ = os.path.splitext(filename)
+                filename_wo_ext = os.path.splitext(filename)[0]
                 output_file_name = f"{filename_wo_ext}.json"
-                output_path = os.path.join(output_dir, output_file_name)
+                output_path = os.path.join(self.config.output_dir, output_file_name)
 
                 self.save_to_json(data_dict, output_path)
                 self.processed_files += 1
