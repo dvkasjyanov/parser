@@ -1,16 +1,21 @@
 from datetime import date
 import uuid
+from examples.w4classes.singleton import Singleton
 import psycopg
 
-class Database:
+class Database(metaclass=Singleton):
     def __init__(self, database, host, user, password, port) -> None:
-        self.database = database
-        self.host = host
-        self.user = user
-        self.password = password
-        self.port = port
+        if "conn" not in self.__dict__:
+            if all((database, host, user, password, port)):
+                self.database = database
+                self.host = host
+                self.user = user
+                self.password = password
+                self.port = port
 
-        self.conn = self.connect()
+                self.conn = self.connect()
+            else:
+                raise AttributeError("DB not initialized")
     
     def connect(self):
         return psycopg.connect(
@@ -58,14 +63,14 @@ class Database:
             print(e)
             self.conn.rollback()
 
-    
-db = Database(database="tstbase", host="localhost", user="postgres", password="pgpwd", port=5432)
+if __name__ == "__main__":
+    db = Database(database="tstbase", host="localhost", user="postgres", password="pgpwd", port=5432)
 
-db.insert_t1("aaaaa", {"p1": date(2001,2,1), "p2": date(2010, 5,1)})
+    db.insert_t1("aaaaa", {"p1": date(2001,2,1), "p2": date(2010, 5,1)})
 
-data = db.select_t1()
+    data = db.select_t1()
 
-for i_t1, (t1, t1_detail) in enumerate(data.items(), start=1):
-    print(f"{i_t1=} - {t1=}")
-    for i_d, detail in enumerate(t1_detail, start=1):
-        print(f"\t{i_d} - {detail=}")
+    for i_t1, (t1, t1_detail) in enumerate(data.items(), start=1):
+        print(f"{i_t1=} - {t1=}")
+        for i_d, detail in enumerate(t1_detail, start=1):
+            print(f"\t{i_d} - {detail=}")
