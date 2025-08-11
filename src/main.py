@@ -1,18 +1,22 @@
+import os  # pragma: no cover
 from utils.config import Config
 
 from parser.parser import Parser
 from utils.logger import create_logger
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
 
     config = Config()
 
     logger = create_logger(
-        logfile_name=config.log_file,
-        level=config.log_level,
-        format=config.log_format
+        logfile_name=config.log_file, level=config.log_level, format=config.log_format
     )
+
+    def clear_output_dir():  # pragma: no cover
+        """Очистка папки (для удобства и наглядности)"""
+        for f in os.listdir(config.output_dir):
+            os.remove(os.path.join(config.output_dir, f))
 
     parser = Parser(config)
     parser.parse_docs()
