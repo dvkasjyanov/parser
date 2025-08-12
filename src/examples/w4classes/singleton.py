@@ -25,14 +25,6 @@ class Config:
         return self._root_dir
 
 
-cfg1 = Config()
-print(cfg1.root_dir)
-# Плохой пример, только для проверки
-cfg1.param1 = 1
-print(cfg1.param1)
-
-cfg2 = Config()
-print(cfg2.param1)
 
 
 # -------------
@@ -47,3 +39,15 @@ class Singleton(type):
 
 class MyClass(metaclass=Singleton):
     pass
+
+
+if __name__ == "__main__":
+
+    cfg1 = Config()
+    print(cfg1.root_dir)
+    # Плохой пример, только для проверки
+    cfg1.param1 = 1
+    print(cfg1.param1)
+
+    cfg2 = Config()
+    print(cfg2.param1)

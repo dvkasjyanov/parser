@@ -24,8 +24,8 @@ def postgres(session):
     session.run(
         "mkdir",
         "-p",
-        "-m",
-        "777",
+        # "-m",
+        # "777",
         "./.postgres_data",
         external=True,
     )
