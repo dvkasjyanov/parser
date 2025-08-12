@@ -209,10 +209,8 @@ __marimo__/
 .postgres_data/
 .pgadmin_data/
 .nginx_conf/
-data/.example_html/
-data/scratch/
 .~lock.*
 /output/
-parser/old_extractors.py
 logs/
-exploring_loguru/
+*.session
+

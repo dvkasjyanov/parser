@@ -5,6 +5,8 @@ from io import BytesIO
 from typing import Callable, List, Any, Dict, NamedTuple
 from docx import Document
 
+from source.base import BaseSource
+
 
 BasicTestCase = NamedTuple(
     "BasicTestCase",
@@ -109,6 +111,21 @@ class MockConfig:
     tg_api_id = 123456
     tg_api_hash = "api_hash_value"
     tg_target = "test_channel"
+    tg_phone = "88005553535"
+
+
+class DummySource(BaseSource):
+    """Тестовый класс для проверки методов класса BaseSource.
+
+    Т.к. класс BaseSource является абстрактным, то нет возможности создавать его экземпляры напрямую.
+    DummySource решает эту проблему."""
+
+    def __init__(self, config, files):
+        super().__init__(config)
+        self._files = files
+
+    def get_files_from_source(self):
+        yield from self._files
 
 
 def generate_docx_bytes(text="whatever\nswag"):

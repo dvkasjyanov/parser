@@ -34,7 +34,11 @@ class Parser:
 
     @timer
     def parse_docs(self):
-        """Обрабатывает все файлы в зависимости от источника (локально, через email или Telegram) и сохраняет результаты в формате json."""
+        """Обрабатывает все файлы в зависимости от источника
+        (локально, через email или Telegram) и сохраняет результаты
+        в формате json.
+
+        Вызывает функцию pipeline и работает с ее итератором."""
 
         reader = Reader()  # pragma: no cover
         extractor = Extractor()  # pragma: no cover
@@ -76,6 +80,6 @@ class Parser:
             # logger
             logger.warning(
                 f"Файлов с ошибками: {self.failed_files}/{self.total_files}\n \
-                           Список проблемных файлов:\n"
+                Список проблемных файлов:\n"
                 + "\n".join(self.failed_filepaths)
             )

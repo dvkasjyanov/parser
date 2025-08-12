@@ -18,5 +18,7 @@ if __name__ == "__main__":
         for f in os.listdir(config.output_dir):
             os.remove(os.path.join(config.output_dir, f))
 
+    clear_output_dir()
+
     parser = Parser(config)
     parser.parse_docs()

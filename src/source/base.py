@@ -26,7 +26,6 @@ class BaseSource(ABC):
             FileType.PDF.value,
             FileType.ZIP.value,
         )
-
         self.file_ext = (FileType.DOCX.value, FileType.PDF.value)
         self.archive_ext = FileType.ZIP.value
 
@@ -40,7 +39,7 @@ class BaseSource(ABC):
         Позволяет работать с файлами как локально, так и удалённо.
 
         Конкретные реализации данного метода позволяют работать
-        с множеством файлов, обрабатывая их по циклу, для
+        с множеством файлов, обрабатывая их по циклу. Подходит для
         каждого вида источника."""
         pass
 
@@ -59,9 +58,8 @@ class BaseSource(ABC):
                 with ZipFile(BytesIO(file_bytes)) as archive:
                     for inner_name in archive.namelist():
                         _, ext = os.path.splitext(inner_name)
-                        if self.ext_is_supported(ext):
-                            result = (inner_name, archive.read(inner_name))
-                            yield result
+                        if ext in self.file_ext:
+                            yield inner_name, archive.read(inner_name)
 
     def ext_is_supported(self, ext: str) -> bool:
         """Проверяет, данное расширение файла действительно поддерживается."""
@@ -91,7 +89,9 @@ class BaseSource(ABC):
             logger.error(f"Файл {filename} имеет неподдерживаемое расширение {ext}")
 
     def pypeline(self) -> Iterable[Tuple[str, bytes]]:
-        """Направляет программу для работы с файлами и/или архивами в зависимости от режима."""
+        """Направляет программу для работы с файлами и/или архивами
+        в зависимости от режима."""
+
         match self.config.processing_mode:
             case "files":
                 yield from self.get_docs_from_source()
