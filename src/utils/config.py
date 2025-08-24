@@ -21,6 +21,9 @@ class Config(metaclass=Singleton):
         # Обработка файлов .docx и .pdf, архивов .zip или всё вместе.
         self.processing_mode = os.environ.get("PROCESSING_MODE", "files")
 
+        # Сохранение в JSON локально или в БД
+        self.save_regime = os.environ.get("SAVE_REGIME", "json")
+
         # Локальные настройки.
         self.input_dir = os.environ.get("INPUT_DIR", "data/cv_examples")
         self.test_data_dir = os.environ.get("TEST_DATA_DIR", "data/test_data")
@@ -40,9 +43,16 @@ class Config(metaclass=Singleton):
         self.mail_username = os.environ.get("MAIL_USERNAME")
         self.mail_password = os.environ.get("MAIL_PASSWORD")
 
-        # Настройки Telegram
+        # Настройки Telegram.
         self.tg_session_name = os.environ.get("TG_SESSION_NAME")
         self.tg_api_id = os.environ.get("TG_API_ID")
         self.tg_api_hash = os.environ.get("TG_API_HASH")
         self.tg_target = os.environ.get("TG_TARGET")
         self.tg_phone = os.environ.get("TG_PHONE")
+
+        # Параметры БД.
+        self.db_name = os.environ.get("DB_NAME", "Parser")
+        self.db_host = os.environ.get("DB_HOST", "localhost")
+        self.db_user = os.environ.get("DB_USER", "postgres")
+        self.db_password = os.environ.get("DB_PASSWORD")
+        self.db_port = os.environ.get("DB_PORT", 5432)

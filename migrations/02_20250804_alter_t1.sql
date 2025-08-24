@@ -1,1 +1,0 @@
-ALTER TABLE public.t1 ADD COLUMN IF NOT EXISTS "name" varchar NOT NULL;

@@ -9,8 +9,9 @@ def load_file(file_name):
 
             db = Database()
             with db.conn.cursor() as cur:
-                cur.execute("INSERT INTO files(filename, file_data) VALUES (%s,%s) RETURNING id",
-                            (Path(file_name).name, file_data),
+                cur.execute(
+                    "INSERT INTO files(filename, file_data) VALUES (%s,%s) RETURNING id",
+                    (Path(file_name).name, file_data),
                 )
                 id = cur.fetchone()[0]
                 db.conn.commit()
@@ -18,18 +19,26 @@ def load_file(file_name):
     except Exception as e:
         print(e)
 
+
 def save_file(file_name, file_id) -> None:
     db = Database()
     with open(file_name, "wb") as f:
         with db.conn.cursor() as cur:
-            cur.execute("SELECT file_data, filename FROM files WHERE id = %s",
-                        (int(file_id),))
-            (file_data, file_name ) = cur.fetchone()
+            cur.execute(
+                "SELECT file_data, filename FROM files WHERE id = %s", (int(file_id),)
+            )
+            (file_data, file_name) = cur.fetchone()
             f.write(file_data)
 
 
 if __name__ == "__main__":
-    Database(database="tstbase", host="localhost", user="postgres", password="pgpwd", port=5432)
+    Database(
+        database="tstbase",
+        host="localhost",
+        user="postgres",
+        password="pgpwd",
+        port=5432,
+    )
     file_id = load_file("data/cv_examples/Васильев Дмитрий Андреевич.docx")
     print(file_id)
     if file_id:

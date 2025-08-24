@@ -3,6 +3,7 @@ import uuid
 from examples.w4classes.singleton import Singleton
 import psycopg
 
+
 class Database(metaclass=Singleton):
     def __init__(self, database, host, user, password, port) -> None:
         if "conn" not in self.__dict__:
@@ -16,15 +17,16 @@ class Database(metaclass=Singleton):
                 self.conn = self.connect()
             else:
                 raise AttributeError("DB not initialized")
-    
+
     def connect(self):
         return psycopg.connect(
             dbname=self.database,
-            host =        self.host,
-            user = self.user,
-            password = self.password,
-            port = self.port
-            )
+            host=self.host,
+            user=self.user,
+            password=self.password,
+            port=self.port,
+        )
+
     # async def init_connect():
     #     self.conn = await aiopg.connect (....)
 
@@ -37,15 +39,13 @@ class Database(metaclass=Singleton):
                 # res["t1"] = t1_id
 
                 cur2 = self.conn.cursor()
-                cur2.execute(
-                    "select * from t1_details where t1_code=%s",
-                    (t1_id,))
+                cur2.execute("select * from t1_details where t1_code=%s", (t1_id,))
                 columns = [desc[0] for desc in cur2.description]
-                real_dict = [dict(zip(columns,row)) for row in cur2.fetchall()]
-                res[t1_id] =real_dict
+                real_dict = [dict(zip(columns, row)) for row in cur2.fetchall()]
+                res[t1_id] = real_dict
                 cur2.close()
         return res
-    
+
     def insert_t1(self, name, details):
         try:
             insert_t1 = "INSERT INTO t1 (id, name) VALUES (%s, %s)"
@@ -55,18 +55,28 @@ class Database(metaclass=Singleton):
                 cur.execute(insert_t1, (id, name))
                 if details:
                     with self.conn.cursor() as cur:
-                        data = [(id, from_date, position) for position ,from_date in details.items()]
+                        data = [
+                            (id, from_date, position)
+                            for position, from_date in details.items()
+                        ]
                         cur.executemany(insert_t1_details, data)
-            
+
             self.conn.commit()
         except Exception as e:
             print(e)
             self.conn.rollback()
 
-if __name__ == "__main__":
-    db = Database(database="tstbase", host="localhost", user="postgres", password="pgpwd", port=5432)
 
-    db.insert_t1("aaaaa", {"p1": date(2001,2,1), "p2": date(2010, 5,1)})
+if __name__ == "__main__":
+    db = Database(
+        database="tstbase",
+        host="localhost",
+        user="postgres",
+        password="pgpwd",
+        port=5432,
+    )
+
+    db.insert_t1("aaaaa", {"p1": date(2001, 2, 1), "p2": date(2010, 5, 1)})
 
     data = db.select_t1()
 

@@ -16,12 +16,12 @@ class Reader:
         """Метод не использует self и cls, но относится к классу.
         Закрепил за классом, вместо того, чтобы выносить отдельно.
         Использую исключительно как утилиту ридера."""
-        pretty_dict = {"*": "", "\xa0": " ", "·": "", "•": ""}  # Неразрывный пробел
+        _pretty_dict = {"*": "", "\xa0": " ", "·": "", "•": ""}  # Неразрывный пробел
 
         def wrapper(self, *args, **kwargs):  # pragma: no cover
             result = method(self, *args, **kwargs)
             if isinstance(result, str):
-                for key, value in pretty_dict.items():
+                for key, value in _pretty_dict.items():
                     result = result.replace(key, value)
             return result
 
@@ -36,7 +36,7 @@ class Reader:
             filename (str): Имя файла.
             fily_bytes (bytes): Содержимое файла в двоичном формате.
         Returns:
-            text(str): Текст, извлеченный из файла.
+            text (str): Текст, извлеченный из файла.
         """
 
         ext = os.path.splitext(filename)[1]

@@ -42,7 +42,7 @@ def postgres(session):
         "-e",
         "POSTGRES_PASSWORD=pgpwd",
         "-e",
-        "POSTGRES_DB=tstbase",
+        "POSTGRES_DB=Parser",
         "-e",
         "PGDATA=/var/lib/postgresql/data/pgdata",
         "-v",
@@ -54,7 +54,7 @@ def postgres(session):
     )
     print("---------")
     print("Connect to postgres")
-    print("base : tstbase")
+    print("base : Parser")
     print("POSTGRES_PASSWORD : pgpwd")
 
 

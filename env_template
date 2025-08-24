@@ -7,6 +7,9 @@ SOURCE_TYPE='imap'  # local, imap, telegram
 # Режим работы (файлы, архивы)
 PROCESSING_MODE='files'  # files, archives
 
+# Сохранение в JSON локально или в БД
+SAVE_REGIME='json'  # json, db
+
 # Локальные настройки
 INPUT_DIR="data/cv_examples"
 TEST_DATA_DIR="data/test_data"
@@ -24,3 +27,10 @@ LOG_FORMAT="{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"
 MAIL_HOST='imap.your_mail.com'
 MAIL_USERNAME='username@your_mail.com'
 MAIL_PASSWORD='xxxx xxxx xxxx xxxx'
+
+# Параметры БД
+DB_NAME='db_name'
+DB_HOST=''
+DB_USER=''
+DB_PASSWORD='xxxxxxxxxx'
+DB_PORT=''

@@ -3,7 +3,6 @@ from io import BytesIO
 import os
 from typing import Iterable, Optional, Tuple
 from zipfile import ZipFile
-
 from loguru import logger
 
 from enums.file_types import FileType
@@ -21,13 +20,9 @@ class BaseSource(ABC):
 
     def __init__(self, config: Config):  # pragma: no cover
         self.config = config
-        self.supported_ext = (
-            FileType.DOCX.value,
-            FileType.PDF.value,
-            FileType.ZIP.value,
-        )
         self.file_ext = (FileType.DOCX.value, FileType.PDF.value)
         self.archive_ext = FileType.ZIP.value
+        self.supported_ext = (*self.file_ext, self.archive_ext)
 
     @abstractmethod
     def get_files_from_source(self) -> Iterable[Tuple[str, bytes]]:  # pragma: no cover
