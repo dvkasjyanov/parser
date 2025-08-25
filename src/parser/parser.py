@@ -1,3 +1,4 @@
+import hashlib
 import os
 import json
 from loguru import logger
@@ -35,72 +36,67 @@ class Parser:
         with open(filename, "w", encoding="utf-8") as f:
             json.dump(data_dict, f, ensure_ascii=False, indent=4)
 
-    def split_dict(self, d: dict) -> list[dict]:
-        """Разделяет результат парсинга на несколько словарей
-        для Pydantic-моделей."""
+    def get_skill_id(self, database: Database, skill: str):
+        """Функция для работы со справочником skill.
+        Не допускает дублирование записей."""
 
+        sql = "SELECT id FROM skill WHERE name = %s"
+        database.cur.execute(sql, (skill,))
+        row = database.cur.fetchone()
+        if row:
+            return row[0]
+        else:
+            return None
+
+    # TODO: file_bytes: bytes,
+    def save_to_db(self, data_dict):
+        """Сохранение данных в таблицы БД одной транзакцией."""
+
+        database = Database()
         extractor = Extractor()
 
-        _applicant_keys = ["ФИО", "Телефон", "Email", "Город", "Дата рождения"]
-        _resume_keys = ["Вакансия", "Зарплата", "Дополнительная информация"]
+        # file_hash = hashlib.sha256(file_bytes).digest()
+        # cv_file = {"file_hash": file_hash}
+        # TODO: НЕ ЗАБУДЬ УБРАТЬ
 
-        applicant_dict = {k: d.get(k) for k in _applicant_keys}
-        resume_dict = {k: d.get(k) for k in _resume_keys}
+        try:
+            database.conn.autocommit = False  # ACID: Соблюдаю атомарность транзакций
 
-        education_list = extractor.extract_education_blocks(d.get("Образование"))
-        expirience_list = extractor.extract_experience_blocks(d.get("Опыт работы"))
-        skill_list = extractor.extract_skills(d.get("Навыки"))
+            applicant, resume, education_list, experience_list, skill_list = (
+                extractor.split_dict(d=data_dict)
+            )
+            #
+            # TODO: НЕ ЗАБУДЬ УБРАТЬ И ЭТО
 
-        return applicant_dict, resume_dict, education_list, expirience_list, skill_list
+            applicant_id = database.insert("applicant", applicant)
+            # cv_file_id = database.insert("cv_file", cv_file)
+            resume_id = database.insert("resume", resume, applicant_id=applicant_id)
+            # TODO: cv_file_id=cv_file_id
 
-    # def save_to_db(self, cv_bytes: bytes, d: dict):
-    #     applicant_dict, resume_dict, education_list, expirience_list, skill_list = (
-    #         self.split_dict(d)
-    #     )
+            for experience in experience_list:
+                database.insert("experience", experience, resume_id=resume_id)
 
-    #     database = Database(self.config)
+            for education in education_list:
+                database.insert("education", education, resume_id=resume_id)
 
-    #     applicant = ApplicantSchema(**applicant_dict)
-    #     resume = ResumeSchema(**resume_dict)
-    #     cv_file = CV_FileSchema(cv_bytes)
+            for skill in skill_list:
 
-    #     database.insert_applicant(applicant)
-    #     database.insert_resume(resume)
-    #     database.insert_cv_file(cv_file)
+                skill_id = self.get_skill_id(database, skill)
+                if skill_id is None:
+                    skill_id = database.insert("skill", {"name": skill})
 
-    #     for education_block in education_list:
-    #         education = EducationSchema(**education_block)
-    #         database.insert_education(education)
+                database.insert(
+                    "resume_to_skill", {}, resume_id=resume_id, skill_id=skill_id
+                )
 
-    #     for expirience_block in expirience_list:
-    #         expirience = EducationSchema(**expirience_block)
-    #         database.insert_expirience(expirience)
+            database.conn.commit()  # ACID: Соблюдаю атомарность транзакций
+            # logger
+            logger.info(f"Файл обработан. Данные успешно записаны в БД.")
 
-    #     for skill_item in skill_list:
-    #         skill = SkillSchema(name=skill_item)
-    #         database.insert_skill(skill)
-
-    """Хрень дебильная. Нафик пайдентик"""
-
-    def save_to_db(self, _cv_file: bytes, d: dict):
-        applicant_dict, resume_dict, education_list, experience_list, skill_list = (
-            self.split_dict(d)
-        )
-
-        database = Database(self.config)
-
-        applicant_id = database.insert_applicant(applicant_dict)
-        cv_file_id = database.insert_cv_file(_cv_file)
-        resume_id = database.insert_resume(applicant_id, cv_file_id, resume_dict)
-
-        for education_block in education_list:
-            database.insert_education(resume_id, education_block)
-
-        for experience_block in experience_list:
-            database.insert_experience(resume_id, experience_block)
-
-        for skill_item in skill_list:
-            database.insert_skill(skill_item)
+        except Exception as e:
+            database.conn.rollback()  # ACID: Соблюдаю атомарность транзакций
+            # logger
+            logger.error(f"Ошибка при записи в БД: {e}")
 
     @timer
     def parse_docs(self):
@@ -132,9 +128,7 @@ class Parser:
                     logger.info(f"Файл обработан. Сохранен в: {output_path}")
 
                 elif self.config.save_regime == "db":
-                    self.save_to_db(file_bytes, data_dict)
-                    # logger
-                    logger.info(f"Файл обработан.")
+                    self.save_to_db(data_dict)
 
                 self.processed_files += 1
 

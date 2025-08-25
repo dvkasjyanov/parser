@@ -39,6 +39,20 @@ class Extractor:
 
     # ===============================================================================================================
 
+    _applicant_map = {
+        "ФИО": "full_name",
+        "Телефон": "phone",
+        "Email": "email",
+        "Город": "city",
+        "Дата рождения": "birthday",
+    }
+
+    _resume_map = {
+        "Вакансия": "vacancy",
+        "Зарплата": "salary",
+        "Дополнительная информация": "additional_info",
+    }
+
     # Словарь месяцев
     _months_ru = {
         "янв": 1,
@@ -198,7 +212,34 @@ class Extractor:
 
     # ===============================================================================================================
 
-    def prettify_date(self, text: str) -> date | None:
+    @staticmethod
+    def mapper(data_dict: dict, map_dict: dict):
+        """Утилита для изменения названий ключей словарей."""
+        db_data = {map_dict.get(k): v for k, v in data_dict.items()}
+        return db_data
+
+    def split_dict(self, d: dict) -> list[dict]:
+        """Разделяет результат парсинга на несколько словарей
+        для Pydantic-моделей."""
+
+        extractor = Extractor()
+
+        _applicant_keys = ["ФИО", "Телефон", "Email", "Город", "Дата рождения"]
+        _resume_keys = ["Вакансия", "Зарплата", "Дополнительная информация"]
+
+        applicant = {k: d.get(k) for k in _applicant_keys}
+        resume = {k: d.get(k) for k in _resume_keys}
+
+        applicant = self.mapper(applicant, self._applicant_map)
+        resume = self.mapper(resume, self._resume_map)
+
+        education_list = extractor.extract_education_blocks(d.get("Образование"))
+        experience_list = extractor.extract_experience_blocks(d.get("Опыт работы"))
+        skill_list = extractor.extract_skills(d.get("Навыки"))
+
+        return applicant, resume, education_list, experience_list, skill_list
+
+    def _prettify_date(self, text: str) -> date | None:
         """Унификация формата даты."""
 
         text = text.strip().lower()
@@ -248,8 +289,8 @@ class Extractor:
         for i, line in enumerate(lines):
             match = date_re.search(line)
             if match:
-                start_date = self.prettify_date(match.group(1).strip())
-                end_date = self.prettify_date(match.group(2).strip())
+                start_date = self._prettify_date(match.group(1).strip())
+                end_date = self._prettify_date(match.group(2).strip())
                 company_position_line = lines[i - 1].strip()
                 # Разделяем по первому тире
                 parts = re.split(r"\s*[-–—]\s*", company_position_line, maxsplit=1)
@@ -267,6 +308,10 @@ class Extractor:
         return results
 
     def extract_education_blocks(self, text: str) -> List[Dict[str, str]]:
+        """
+        Разбирает текст образования на блоки.
+        Берёт только institution, level, program, start_year, end_year.
+        """
         lines = text.splitlines()
         results = []
 
@@ -284,16 +329,16 @@ class Extractor:
                 before_period = line[: match.start()].strip()
 
                 if "," in before_period:
-                    level, program = [p.strip() for p in before_period.split(",", 1)]
+                    level, major = [p.strip() for p in before_period.split(",", 1)]
                 else:
-                    level, program = "", before_period  # курс или программа без уровня
+                    level, major = "", before_period  # курс или программа без уровня
 
                 block = {group: "" for group in self._education_groups}
                 block.update(
                     {
                         "institution": institution_line,
                         "level": level,
-                        "program": program,
+                        "major": major,
                         "start_year": start_year,
                         "end_year": end_year,
                     }
@@ -303,5 +348,30 @@ class Extractor:
         return results
 
     def extract_skills(self, text: str) -> list[str]:
+        """Разбирает текст навыков"""
         skill_list = [s.strip() for s in text.split("\n")]
         return skill_list
+
+
+if __name__ == "__main__":
+    parser_data = {
+        "ФИО": "Зайцева Татьяна Максимовна",
+        "Телефон": "+7 (920) 456-78-90",
+        "Email": "t.zaytseva.job@gmail.com",
+        "Город": "Воронеж",
+        "Дата рождения": "12.11.1992",
+        "Вакансия": "Маркетолог",
+        "Зарплата": "80 000 рублей",
+        "Опыт работы": 'ООО "АвтоматизацияПродаж" — Email-маркетолог\nМай 2019 — настоящее время\n Настройка цепочек писем\n А/В тестирование тем и контента\n Анализ метрик открытий/кликов\n\nООО "ИнтернетМагазин" — Маркетолог\nОктябрь 2016 — Апрель 2019\n Ведение CRM-рассылок\n Создание контента для писем\n Сегментация баз',
+        "Образование": 'Воронежский государственный университет\nБакалавр, Реклама (2010 — 2014)\nОнлайн-школа Emailcraft\nКурс "Профессия email-маркетолог" (2018)',
+        "Навыки": "MailChimp\n SendPulse\n Unisender\n HTML/CSS (базовый)\n Копирайтинг для рассылок",
+        "Дополнительная информация": "О себе:\n-маркетолог с экспертизой в автоматизации рассылок. Повысила конверсию писем на 25-40%. К командировкам не готова",
+    }
+
+    extractor = Extractor()
+    add = extractor.split_dict(parser_data)
+
+    # a, b, c, d, e = add
+    # pprint(b.get("additional_info"))
+
+    print(add)

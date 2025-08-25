@@ -12,12 +12,12 @@ CREATE TABLE IF NOT EXISTS public.applicant (
 );
 
 -- Создание таблицы cv_file
-CREATE TABLE IF NOT EXISTS public.cv_file (
-	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
-	"binary" bytea NOT NULL,
-	CONSTRAINT cv_file_pk PRIMARY KEY (id),
-	CONSTRAINT cv_file_unique_binary UNIQUE ("binary")
-);
+-- CREATE TABLE IF NOT EXISTS public.cv_file (
+-- 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+-- 	file_data bytea NOT NULL,
+-- 	CONSTRAINT cv_file_pk PRIMARY KEY (id),
+-- 	CONSTRAINT cv_file_unique_binary UNIQUE (file_data)
+-- );
 
 -- Создание таблицы resume
 CREATE TABLE IF NOT EXISTS public.resume (
@@ -26,10 +26,10 @@ CREATE TABLE IF NOT EXISTS public.resume (
 	salary integer NULL,
 	additional_info varchar NULL,
 	applicant_id integer NOT NULL,
-	cv_file_id integer NOT NULL,
+	-- cv_file_id integer NOT NULL,
 	CONSTRAINT resume_pk PRIMARY KEY (id),
 	CONSTRAINT resume_applicant_fk FOREIGN KEY (applicant_id) REFERENCES public.applicant(id),
-    CONSTRAINT resume_cv_file_fk FOREIGN KEY (cv_file_id) REFERENCES public.cv_file(id)
+    -- CONSTRAINT resume_cv_file_fk FOREIGN KEY (cv_file_id) REFERENCES public.cv_file(id)
 );
 
 -- Создание таблицы skill
@@ -42,7 +42,6 @@ CREATE TABLE IF NOT EXISTS public.skill (
 -- Создание таблицы связи resume и skill
 CREATE TABLE IF NOT EXISTS public.resume_to_skill (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
-	"level" varchar NULL,
 	resume_id integer NOT NULL,
 	skill_id integer NOT NULL,
 	CONSTRAINT resume_skill_pk PRIMARY KEY (id),
@@ -50,16 +49,16 @@ CREATE TABLE IF NOT EXISTS public.resume_to_skill (
 	CONSTRAINT resume_skill_skill_fk FOREIGN KEY (skill_id) REFERENCES public.skill(id)
 );
 
--- Создание таблицы expirience
-CREATE TABLE IF NOT EXISTS public.expirience (
+-- Создание таблицы experience
+CREATE TABLE IF NOT EXISTS public.experience (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
 	company varchar NULL,
 	"position" varchar NULL,
 	start_date date NULL,
 	end_date date NULL,
 	resume_id integer NOT NULL,
-	CONSTRAINT expirience_pk PRIMARY KEY (id),
-	CONSTRAINT expirience_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)
+	CONSTRAINT experience_pk PRIMARY KEY (id),
+	CONSTRAINT experience_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)
 );
 
 -- Создание таблицы education
