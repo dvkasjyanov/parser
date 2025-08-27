@@ -4,11 +4,13 @@ from typing import Iterable, Tuple
 from source.base import BaseSource
 from loguru import logger
 
+from utils.config import Config
+
 
 class TelegramSource(BaseSource):
     """Класс для работы с Telegram."""
 
-    def __init__(self, config):  # pragma: no cover
+    def __init__(self, config: Config):  # pragma: no cover
         super().__init__(config)
         self.session = self.config.tg_session_name
         self.api_id = self.config.tg_api_id

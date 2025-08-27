@@ -7,13 +7,14 @@ from typing import Iterable, Tuple
 from loguru import logger
 
 from source.base import BaseSource
+from utils.config import Config
 
 
 class IMAPSource(BaseSource):
     """Класс, отвечающий за работу с вложениями писем на электронной почте."""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, config: Config):
+        super().__init__(config)
         self.host = self.config.mail_host
         self.username = self.config.mail_username
         self.password = self.config.mail_password

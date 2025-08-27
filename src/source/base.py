@@ -97,6 +97,7 @@ class BaseSource(ABC):
 
         file_bytes = self._fetch_binary(content_fetcher)
         with ZipFile(BytesIO(file_bytes)) as archive:
+            logger.info(f"Обработка архива {filename}")
             for inner_name in archive.namelist():
                 _, ext = os.path.splitext(inner_name)
                 if ext in self.file_ext:
