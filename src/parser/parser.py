@@ -10,8 +10,6 @@ from extractor.extractor import Extractor
 from database.database import Database
 from utils.timer import timer
 
-# from models import *
-
 
 class Parser:
     """Класс-оркестратор, управляющий работой других модулей.
@@ -111,14 +109,15 @@ class Parser:
 
         source = get_source_from_config(self.config)  # pragma: no cover
 
-        for filename, file_bytes in source.pypeline():
+        for filename, file_bytes in source.get_files_from_source():
 
             try:
                 cv_str = reader.read_file(
                     filename, file_bytes
                 )  # Читаем житие (CV, или Curriculum Vitae)
                 raw_parsing = extractor.extract_all(cv_str)  # Парсинг
-                data_dict = extractor.split_dict(d=raw_parsing)
+                data_dict = raw_parsing
+                # TODO: ПЕРЕДЕЛАЙ ЭТОТ КОСТЫЛЬ! ИСПРАВЬ EXTRACTOR!
 
                 if self.config.save_regime == "json":
                     filename_wo_ext = os.path.splitext(filename)[0]
@@ -129,6 +128,7 @@ class Parser:
                     logger.info(f"Файл обработан. Сохранен в: {output_path}")
 
                 elif self.config.save_regime == "db":
+                    data_dict = extractor.split_dict(d=raw_parsing)
                     self.save_to_db(data_dict)
 
                 self.processed_files += 1

@@ -40,6 +40,7 @@ class Config(metaclass=Singleton):
 
         # Настройки email.
         self.mail_host = os.environ.get("MAIL_HOST")
+        self.mail_folder = os.environ.get("MAIL_FOLDER", "Inbox")
         self.mail_username = os.environ.get("MAIL_USERNAME")
         self.mail_password = os.environ.get("MAIL_PASSWORD")
 

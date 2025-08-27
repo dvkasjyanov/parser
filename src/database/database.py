@@ -6,8 +6,6 @@ import psycopg
 from utils.config import Config
 from utils.singleton import Singleton
 
-# from models import *
-
 
 class Database(metaclass=Singleton):
     def __init__(self) -> None:

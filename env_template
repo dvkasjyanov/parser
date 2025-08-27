@@ -25,6 +25,7 @@ LOG_FORMAT="{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"
 
 # Параметры для почты
 MAIL_HOST='imap.your_mail.com'
+MAIL_FOLDER='Inbox'
 MAIL_USERNAME='username@your_mail.com'
 MAIL_PASSWORD='xxxx xxxx xxxx xxxx'
 

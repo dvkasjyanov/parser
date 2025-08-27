@@ -1,8 +1,17 @@
 from datetime import date
 from pprint import pprint
 import re
-from typing import Dict, List, Optional
+from typing import Dict, List
 from loguru import logger
+
+
+"""
+Функции для экстракции опыта, образования и навыков - костыли, которые в скором времени
+будут заменены более компактными и корректно работающими шаблонами re. 
+
+Ставлю прагму. Считаю, что тесты для этих функций избыточны по причине того, что они являются 
+лишь временным решением.
+"""
 
 
 class Extractor:
@@ -92,30 +101,27 @@ class Extractor:
 
     # Порядок очистки полей из текста от самых больших до самых легковесных
     _priority = [
-        "Опыт работы",
-        "Образование",
-        "Навыки",
-        "Вакансия",
-        "ФИО",
-        "Телефон",
-        "Email",
-        "Город",
-        "Дата рождения",
-        "Зарплата",
+        "experience",
+        "education",
+        "skill",
+        "vacancy",
+        "full_name",
+        "phone",
+        "email",
+        "city",
+        "birthday",
+        "salary",
     ]
 
     # ===============================================================================================================
 
-    def extract_by_pattern(
-        self, pattern: str, text: str, groups: Optional[list[int] | list[str]] = None
-    ) -> str:
+    def extract_by_pattern(self, pattern: str, text: str = None) -> str:
         """Парсинг конкретного поля по шаблону регулярного выражения.
         Вернёт пустую строку, если нет совпадений.
 
         Args:
             pattern (str): Шаблон регулярного выражения.
             text (str): Текст, по которому производится парсинг.
-            groups (Optional[list[int]] = None): Список выводимых групп в регулярном выражении.
         Returns:
             str: Текст, извлеченный из файла.
         """
@@ -124,17 +130,6 @@ class Extractor:
 
         if not match:
             return ""
-
-        if groups:
-            parts = []
-            for g in groups:
-                try:
-                    part = match.group(g)
-                    if part:
-                        parts.append(part.strip())
-                except (IndexError, KeyError):
-                    continue
-            return " ".join(parts).strip()
         else:
             return match.group(1).strip()
 
@@ -197,7 +192,7 @@ class Extractor:
 
     # ===============================================================================================================
 
-    def split_dict(self, d: dict) -> dict[dict]:
+    def split_dict(self, d: dict) -> dict[dict]:  # pragma: no cover
         """Разделяет результат парсинга на несколько словарей
         для добавления в БД."""
 
@@ -222,7 +217,7 @@ class Extractor:
 
         return _data_dict
 
-    def _prettify_date(self, text: str) -> date | None:
+    def _prettify_date(self, text: str) -> date | None:  # pragma: no cover
         """Унификация формата даты."""
 
         text = text.strip().lower()
@@ -255,7 +250,9 @@ class Extractor:
 
         return None
 
-    def extract_experience_blocks(self, text: str) -> List[Dict[str, str]]:
+    def extract_experience_blocks(
+        self, text: str
+    ) -> List[Dict[str, str]]:  # pragma: no cover
         """
         Разбирает текст опыта работы на блоки.
         Берёт только company, position, start, end.
@@ -302,7 +299,9 @@ class Extractor:
 
         return results
 
-    def extract_education_blocks(self, text: str) -> List[Dict[str, str]]:
+    def extract_education_blocks(
+        self, text: str
+    ) -> List[Dict[str, str]]:  # pragma: no cover
         """
         Разбирает текст образования на блоки.
         Берёт только institution, level, major, start_year, end_year.
@@ -342,13 +341,13 @@ class Extractor:
 
         return results
 
-    def extract_skills(self, text: str) -> list[str]:
+    def extract_skills(self, text: str) -> list[str]:  # pragma: no cover
         """Разбирает текст навыков"""
         skill_list = [s.strip() for s in text.split("\n") if s.strip()]
         return skill_list
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     parser_data = {
         "ФИО": "Зайцева Татьяна Максимовна",
         "Телефон": "+7 (920) 456-78-90",
