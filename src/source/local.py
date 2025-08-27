@@ -16,6 +16,5 @@ class LocalSource(BaseSource):
                 with open(input_path, "rb") as f:
                     return f.read()
 
-            result = self.fetch_binary(filename, _read)
-            if result is not None:
-                yield result  # get_files_from_source - генератор
+            if self._ext_is_supported(input_path):
+                yield from self.handler(filename, _read)

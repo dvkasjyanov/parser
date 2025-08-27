@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod  # pragma: no cover
 from io import BytesIO
 import os
-from typing import Iterable, Optional, Tuple
+from typing import Iterable, Tuple
 from zipfile import ZipFile
 from loguru import logger
 
@@ -21,78 +21,97 @@ class BaseSource(ABC):
     def __init__(self, config: Config):  # pragma: no cover
         self.config = config
         self.file_ext = (FileType.DOCX.value, FileType.PDF.value)
-        self.archive_ext = FileType.ZIP.value
-        self.supported_ext = (*self.file_ext, self.archive_ext)
+        self.archive_ext = (FileType.ZIP.value,)
+
+        # Работаем либо с документами, либо с архивами.
+        match self.config.processing_mode:
+            case "files":
+                self.supported_ext = self.file_ext
+                self.handler = self._doc_handler
+            case "archives":
+                self.supported_ext = self.archive_ext
+                self.handler = self._archive_handler
+            case _:
+                raise ValueError(
+                    f"Неизвестный режим обработки: {self.config.processing_mode}"
+                )
 
     @abstractmethod
     def get_files_from_source(self) -> Iterable[Tuple[str, bytes]]:  # pragma: no cover
-        """Возвращает итератор с кортежами (filename, file_bytes)
-        для файлов .docx и .pdf и архивов .zip.
+        """Возвращает генератор с кортежами (filename, file_bytes)
+        для файлов .docx и .pdf. Может работать с документами из
+        архивов .zip.
 
         Отвечает за работу с определённым источником
         (открытие директории, подключение к ресурсу).
         Позволяет работать с файлами как локально, так и удалённо.
 
-        Конкретные реализации данного метода позволяют работать
-        с множеством файлов, обрабатывая их по циклу. Подходит для
-        каждого вида источника."""
+        Конкретные реализации данной функции позволяют работать
+        с множеством файлов через генератор. Подходит для
+        каждого вида поддерживаемых источников."""
         pass
 
-    def get_docs_from_source(self) -> Iterable[Tuple[str, bytes]]:
-        """Функция для фильтрации документов из итератора get_files_from_source."""
-        for filename, file_bytes in self.get_files_from_source():
-            _, ext = os.path.splitext(filename)
-            if ext in self.file_ext:
-                yield filename, file_bytes
+    def _ext_is_supported(self, filename: str) -> bool:
+        """Проверка файла на поддерживаемое расширение.
+        Логирует имена файлов с неподдерживаемым расширением."""
 
-    def get_archives_from_source(self) -> Iterable[Tuple[str, bytes]]:
-        """Функция для фильтрации и обработки архивов из итератора get_files_from_source."""
-        for filename, file_bytes in self.get_files_from_source():
-            _, ext = os.path.splitext(filename)
-            if ext in self.archive_ext:
-                with ZipFile(BytesIO(file_bytes)) as archive:
-                    for inner_name in archive.namelist():
-                        _, ext = os.path.splitext(inner_name)
-                        if ext in self.file_ext:
-                            yield inner_name, archive.read(inner_name)
-
-    def _ext_is_supported(self, ext: str) -> bool:
-        """Проверяет, данное расширение файла действительно поддерживается."""
-        return ext in self.supported_ext
-
-    def fetch_binary(
-        self, filename: str, content_fetcher
-    ) -> Optional[Tuple[str, bytes]]:
-        """
-        Достаёт бинарник файла или логирует ошибку, если расширение не поддерживается.
-
-        Args:
-            filename (str): Имя файла.
-            content_fetcher: Функция, возвращающая содержимое файла в двоичной форме.
-        Returns:
-            Tuple[str, bytes]: Кортеж из имени файла и его содержимого в двоичной форме.
-        """
-        ext = os.path.splitext(filename)[1]
-
+        _, ext = os.path.splitext(filename)
         try:
-            if self._ext_is_supported(ext):
-                return filename, content_fetcher()
+            if ext in self.supported_ext:
+                return True
             else:
                 raise UnsupportedFileTypeError(filename, ext)
 
         except UnsupportedFileTypeError:
             logger.error(f"Файл {filename} имеет неподдерживаемое расширение {ext}")
+            return False
 
-    def pypeline(self) -> Iterable[Tuple[str, bytes]]:
-        """Направляет программу для работы с файлами и/или архивами
-        в зависимости от режима."""
+    def _doc_handler(
+        self, filename: str, content_fetcher
+    ) -> Iterable[Tuple[str, bytes]]:
+        """Функция для обработки документов.
+        Возвращает название файла и его содержимое в бинарном формате.
 
-        match self.config.processing_mode:
-            case "files":
-                yield from self.get_docs_from_source()
-            case "archives":
-                yield from self.get_archives_from_source()
-            case _:
-                raise ValueError(
-                    f"Неизвестный режим обработки: {self.config.processing_mode}"
-                )
+        Args:
+            filename (str): Имя файла.
+            content_fetcher: Функция, возвращающая содержимое файла в двоичной форме.
+        Returns:
+            Содержимое файла в двоичной форме."""
+
+        file_bytes = self._fetch_binary(content_fetcher)
+        result = (filename, file_bytes)
+        if result:
+            yield result
+
+    def _archive_handler(
+        self, filename: str, content_fetcher
+    ) -> Iterable[Tuple[str, bytes]]:
+        """Функция для обработки архивов.
+        Возвращает итератор с названиями файлов и их содержимым в бинарном формате.
+
+        Args:
+            filename (str): Имя файла.
+            content_fetcher: Функция, возвращающая содержимое файла в двоичной форме.
+        Returns:
+            Содержимое файла в двоичной форме."""
+
+        file_bytes = self._fetch_binary(content_fetcher)
+        with ZipFile(BytesIO(file_bytes)) as archive:
+            for inner_name in archive.namelist():
+                _, ext = os.path.splitext(inner_name)
+                if ext in self.file_ext:
+                    result = (inner_name, archive.read(inner_name))
+                    if result:
+                        yield result
+
+    @staticmethod
+    def _fetch_binary(content_fetcher) -> bytes:
+        """
+        Достаёт бинарник файла.
+
+        Args:
+            content_fetcher: Функция, возвращающая содержимое файла в двоичной форме.
+        Returns:
+            Содержимое файла в двоичной форме.
+        """
+        return content_fetcher()
