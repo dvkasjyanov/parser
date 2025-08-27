@@ -10,16 +10,16 @@ class Extractor:
 
     # Шаблоны для парсинга.
     _dict_re_templates = {
-        "ФИО": r"((\b[А-ЯЁ][а-яё]*)? +[А-ЯЁ][а-яё]* +[А-ЯЁ][а-яё]*\b)",
-        "Телефон": r"(\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})",
-        "Email": r"(\b[\w\.]+[^.]@[^.]\w+\.\w{2,}\b)",
-        "Город": r"\b(?:Город|город|Гор.|гор.|Г.|г.)\b[:-]? ?([А-ЯЁ][а-яё]+([ -]*[а-яё]+)?([ -]*[А-ЯЁ][а-яё]+)?)",
-        "Дата рождения": r"(?:Дата рождения)?:? ?(\d\d.\d\d.\d\d\d\d)",
-        "Вакансия": r"(?:Должность|Вакансия|Позиция):? *[\n]*([0-9 \/A-Za-z\-А-ЯЁа-яё\(\)]*)",
-        "Зарплата": r"((от|От|до|До)?\s*[\d\s.]+\s*(руб(?:лей)?|евро|доллар(?:ов)?))",
-        "Опыт работы": r"(?:Опыт работы[ :]?)([\s\S]*?)(?:Достижения|Образование|Навыки|\Z)",
-        "Образование": r"(?:Образование[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Навыки|\Z)",
-        "Навыки": r"(?:Навыки[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Образование|\Z)",
+        "full_name": r"((\b[А-ЯЁ][а-яё]*)? +[А-ЯЁ][а-яё]* +[А-ЯЁ][а-яё]*\b)",
+        "phone": r"(\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})",
+        "email": r"(\b[\w\.]+[^.]@[^.]\w+\.\w{2,}\b)",
+        "city": r"\b(?:Город|город|Гор.|гор.|Г.|г.)\b[:-]? ?([А-ЯЁ][а-яё]+([ -]*[а-яё]+)?([ -]*[А-ЯЁ][а-яё]+)?)",
+        "birthday": r"(?:Дата рождения)?:? ?(\d\d.\d\d.\d\d\d\d)",
+        "vacancy": r"(?:Должность|Вакансия|Позиция):? *[\n]*([0-9 \/A-Za-z\-А-ЯЁа-яё\(\)]*)",
+        "salary": r"((от|От|до|До)?\s*[\d\s.]+\s*(руб(?:лей)?|евро|доллар(?:ов)?))",
+        "experience": r"(?:Опыт работы[ :]?)([\s\S]*?)(?:Достижения|Образование|Навыки|\Z)",
+        "education": r"(?:Образование[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Навыки|\Z)",
+        "skill": r"(?:Навыки[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Образование|\Z)",
     }
 
     # ===============================================================================================================
@@ -39,20 +39,6 @@ class Extractor:
     _education_groups = ["institution", "level", "major", "start_year", "end_year"]
 
     # ===============================================================================================================
-
-    _applicant_map = {
-        "ФИО": "full_name",
-        "Телефон": "phone",
-        "Email": "email",
-        "Город": "city",
-        "Дата рождения": "birthday",
-    }
-
-    _resume_map = {
-        "Вакансия": "vacancy",
-        "Зарплата": "salary",
-        "Дополнительная информация": "additional_info",
-    }
 
     # Словарь месяцев
     _months_ru = {
@@ -200,44 +186,33 @@ class Extractor:
                     f"При парсинге поле '{field}' оказалось пустым. Проверьте файл и шаблон регулярного выражения."
                 )
 
-        dict_parse["Дополнительная информация"] = self.extract_additional_data(
-            text, dict_parse
-        )
-        if not dict_parse["Дополнительная информация"]:
+        dict_parse["additional_info"] = self.extract_additional_data(text, dict_parse)
+        if not dict_parse["additional_info"]:
             # logger
             logger.warning(
-                "При парсинге поле 'Дополнительная информация' оказалось пустым. Проверьте файл и шаблон регулярного выражения."
+                "При парсинге поле 'Дополнительная информация' (additional_info) оказалось пустым. Проверьте файл и шаблон регулярного выражения."
             )
 
         return dict_parse
 
     # ===============================================================================================================
 
-    @staticmethod
-    def mapper(data_dict: dict, map_dict: dict):
-        """Утилита для изменения названий ключей словарей."""
-        db_data = {map_dict.get(k): v for k, v in data_dict.items()}
-        return db_data
-
     def split_dict(self, d: dict) -> dict[dict]:
         """Разделяет результат парсинга на несколько словарей
-        для Pydantic-моделей."""
+        для добавления в БД."""
 
         extractor = Extractor()
         _data_dict = {}
 
-        _applicant_keys = ["ФИО", "Телефон", "Email", "Город", "Дата рождения"]
-        _resume_keys = ["Вакансия", "Зарплата", "Дополнительная информация"]
+        _applicant_keys = ["full_name", "phone", "email", "city", "birthday"]
+        _resume_keys = ["vacancy", "salary", "additional_info"]
 
         applicant = {k: d.get(k) for k in _applicant_keys}
         resume = {k: d.get(k) for k in _resume_keys}
 
-        applicant = self.mapper(applicant, self._applicant_map)
-        resume = self.mapper(resume, self._resume_map)
-
-        education_list = extractor.extract_education_blocks(d.get("Образование"))
-        experience_list = extractor.extract_experience_blocks(d.get("Опыт работы"))
-        skill_list = extractor.extract_skills(d.get("Навыки"))
+        education_list = extractor.extract_education_blocks(d.get("education"))
+        experience_list = extractor.extract_experience_blocks(d.get("experience"))
+        skill_list = extractor.extract_skills(d.get("skill"))
 
         _data_dict["applicant"] = applicant
         _data_dict["resume"] = resume
