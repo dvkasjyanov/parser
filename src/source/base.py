@@ -56,11 +56,11 @@ class BaseSource(ABC):
                         if ext in self.file_ext:
                             yield inner_name, archive.read(inner_name)
 
-    def ext_is_supported(self, ext: str) -> bool:
+    def _ext_is_supported(self, ext: str) -> bool:
         """Проверяет, данное расширение файла действительно поддерживается."""
         return ext in self.supported_ext
 
-    def fetch_binary_safe(
+    def fetch_binary(
         self, filename: str, content_fetcher
     ) -> Optional[Tuple[str, bytes]]:
         """
@@ -75,7 +75,7 @@ class BaseSource(ABC):
         ext = os.path.splitext(filename)[1]
 
         try:
-            if self.ext_is_supported(ext):
+            if self._ext_is_supported(ext):
                 return filename, content_fetcher()
             else:
                 raise UnsupportedFileTypeError(filename, ext)

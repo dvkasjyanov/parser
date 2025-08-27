@@ -24,9 +24,7 @@ class IMAPSource(BaseSource):
                 )
                 for msg in mb.fetch():
                     for att in msg.attachments:
-                        result = self.fetch_binary_safe(
-                            att.filename, lambda: att.payload
-                        )
+                        result = self.fetch_binary(att.filename, lambda: att.payload)
                         if result is not None:
                             yield result  # get_files_from_source - генератор
 

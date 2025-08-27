@@ -35,7 +35,7 @@ def test_ext_is_supported(extention: str, result: bool):
     dummy_files = create_dummy_files()
     source = DummySource(config, dummy_files)
 
-    assert source.ext_is_supported(extention) == result
+    assert source._ext_is_supported(extention) == result
 
 
 @pytest.mark.parametrize(
@@ -45,11 +45,11 @@ def test_ext_is_supported(extention: str, result: bool):
         ("elif.pdf", b"eliF\nyraniB"),
     ],
 )
-def test_fetch_binary_safe(filename: str, binary: bytes):
+def test_fetch_binary(filename: str, binary: bytes):
     config = MockConfig()
     source = DummySource(config, [])
 
-    result = source.fetch_binary_safe(filename, lambda: binary)
+    result = source.fetch_binary(filename, lambda: binary)
     assert result == (filename, binary)
 
 
@@ -57,7 +57,7 @@ def test_fetch_binary_not_so_safe_after_all():
     config = MockConfig()
     source = DummySource(config, [])
 
-    assert source.fetch_binary_safe("bad.txt", lambda: b"dsnt_mttr") == None
+    assert source.fetch_binary("bad.txt", lambda: b"dsnt_mttr") == None
 
 
 @pytest.mark.parametrize("processing_mode", ["files", "archives"])

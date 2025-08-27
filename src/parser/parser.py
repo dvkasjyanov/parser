@@ -62,11 +62,11 @@ class Parser:
         try:
             database.conn.autocommit = False  # ACID: Соблюдаю атомарность транзакций
 
-            applicant, resume, education_list, experience_list, skill_list = (
-                extractor.split_dict(d=data_dict)
-            )
-            #
-            # TODO: НЕ ЗАБУДЬ УБРАТЬ И ЭТО
+            applicant = data_dict.get("applicant")
+            resume = data_dict.get("resume")
+            education_list = data_dict.get("education_list")
+            experience_list = data_dict.get("experience_list")
+            skill_list = data_dict.get("skill_list")
 
             applicant_id = database.insert("applicant", applicant)
             # cv_file_id = database.insert("cv_file", cv_file)
@@ -117,7 +117,8 @@ class Parser:
                 cv_str = reader.read_file(
                     filename, file_bytes
                 )  # Читаем житие (CV, или Curriculum Vitae)
-                data_dict = extractor.extract_all(cv_str)  # Парсинг
+                raw_parsing = extractor.extract_all(cv_str)  # Парсинг
+                data_dict = extractor.split_dict(d=raw_parsing)
 
                 if self.config.save_regime == "json":
                     filename_wo_ext = os.path.splitext(filename)[0]

@@ -47,7 +47,7 @@ def test_get_files_from_source():
     with patch(
         "src.source.imap.IMAPSource.connect", return_value=mock_mailbox
     ) as mock_connect, patch.object(
-        imap, "fetch_binary_safe", side_effect=lambda fn, cb: (fn, cb())
+        imap, "fetch_binary", side_effect=lambda fn, cb: (fn, cb())
     ) as mock_fetch:
 
         results = list(imap.get_files_from_source())

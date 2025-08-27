@@ -54,7 +54,7 @@ def test_get_files_from_source():
     with patch.object(
         client, "connect_to_telegram", return_value=mock_tg_client
     ), patch.object(
-        client, "fetch_binary_safe", side_effect=lambda fn, cb: (fn, cb())
+        client, "fetch_binary", side_effect=lambda fn, cb: (fn, cb())
     ) as mock_fetch:
 
         results = list(client.get_files_from_source())

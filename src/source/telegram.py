@@ -32,9 +32,9 @@ class TelegramSource(BaseSource):
                 for message in client.get_messages(self.tg_target):
                     file = message.file
 
-                    if file and self.ext_is_supported(message.file.ext):
+                    if file and self._ext_is_supported(message.file.ext):
 
-                        result = self.fetch_binary_safe(
+                        result = self.fetch_binary(
                             file.name, lambda: client.download_media(message, bytes)
                         )
                         if result is not None:

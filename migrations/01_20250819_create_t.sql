@@ -1,15 +1,16 @@
 -- Создание таблицы applicant
 CREATE TABLE IF NOT EXISTS public.applicant (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
-	full_name varchar NOT NULL,
-	phone varchar NULL,
-	email varchar NOT NULL,
-	city varchar NULL,
-	birthday date NULL,
-	CONSTRAINT applicant_pk PRIMARY KEY (id),
-	CONSTRAINT applicant_unique_phone UNIQUE (phone),
-	CONSTRAINT applicant_unique_email UNIQUE (email)
+	full_name varchar,
+	phone varchar,
+	email varchar,
+	city varchar,
+	birthday varchar,
+	CONSTRAINT applicant_pk PRIMARY KEY (id)
 );
+	-- CONSTRAINT applicant_unique_phone UNIQUE (phone),
+	-- CONSTRAINT applicant_unique_email UNIQUE (email)
+
 
 -- Создание таблицы cv_file
 -- CREATE TABLE IF NOT EXISTS public.cv_file (
@@ -22,15 +23,15 @@ CREATE TABLE IF NOT EXISTS public.applicant (
 -- Создание таблицы resume
 CREATE TABLE IF NOT EXISTS public.resume (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
-	vacancy varchar NULL,
-	salary integer NULL,
-	additional_info varchar NULL,
+	vacancy varchar,
+	salary varchar,
+	additional_info varchar,
 	applicant_id integer NOT NULL,
-	-- cv_file_id integer NOT NULL,
 	CONSTRAINT resume_pk PRIMARY KEY (id),
-	CONSTRAINT resume_applicant_fk FOREIGN KEY (applicant_id) REFERENCES public.applicant(id),
-    -- CONSTRAINT resume_cv_file_fk FOREIGN KEY (cv_file_id) REFERENCES public.cv_file(id)
+	CONSTRAINT resume_applicant_fk FOREIGN KEY (applicant_id) REFERENCES public.applicant(id)
 );
+	-- cv_file_id integer NOT NULL,
+    -- CONSTRAINT resume_cv_file_fk FOREIGN KEY (cv_file_id) REFERENCES public.cv_file(id)
 
 -- Создание таблицы skill
 CREATE TABLE IF NOT EXISTS public.skill (
@@ -52,10 +53,10 @@ CREATE TABLE IF NOT EXISTS public.resume_to_skill (
 -- Создание таблицы experience
 CREATE TABLE IF NOT EXISTS public.experience (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
-	company varchar NULL,
-	"position" varchar NULL,
-	start_date date NULL,
-	end_date date NULL,
+	company varchar,
+	"position" varchar,
+	start_date varchar,
+	end_date varchar,
 	resume_id integer NOT NULL,
 	CONSTRAINT experience_pk PRIMARY KEY (id),
 	CONSTRAINT experience_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)
@@ -67,8 +68,8 @@ CREATE TABLE IF NOT EXISTS public.education (
 	institution varchar NULL,
 	major varchar NULL,
 	"level" varchar NULL,
-	start_year integer NULL,
-	end_year integer NULL,
+	start_year varchar NULL,
+	end_year varchar NULL,
 	resume_id integer NOT NULL,
 	CONSTRAINT education_pk PRIMARY KEY (id),
 	CONSTRAINT education_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)

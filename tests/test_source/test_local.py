@@ -15,7 +15,7 @@ def test_get_files_from_source():
     with patch("os.listdir", return_value=fake_files), patch(
         "builtins.open", mock_open(read_data=fake_binary)
     ) as mocked_open, patch.object(
-        ls, "fetch_binary_safe", side_effect=lambda fn, cb: (fn, cb())
+        ls, "fetch_binary", side_effect=lambda fn, cb: (fn, cb())
     ) as mock_fetch:
 
         results = list(ls.get_files_from_source())

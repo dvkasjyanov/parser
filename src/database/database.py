@@ -72,3 +72,15 @@ class Database(metaclass=Singleton):
         except Exception as e:
             logger.error(f"Ошибка при очистке таблицы {table}: {e}")
             raise
+
+    def _delete_everything(self):
+        """
+        Метод для дебагинга, удаляет все данные из всех таблиц
+        """
+        self.cur.execute("DELETE FROM experience")
+        self.cur.execute("DELETE FROM education")
+        self.cur.execute("DELETE FROM resume_to_skill")
+        self.cur.execute("DELETE FROM skill")
+        self.cur.execute("DELETE FROM resume")
+        self.cur.execute("DELETE FROM applicant")
+        self.conn.commit()

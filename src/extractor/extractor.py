@@ -1,4 +1,5 @@
 from datetime import date
+from pprint import pprint
 import re
 from typing import Dict, List, Optional
 from loguru import logger
@@ -35,7 +36,7 @@ class Extractor:
     _education_period_pattern = r"\((\d{4})(?:\s*—\s*(\d{4}|настоящее время))?\)"
 
     # Именованные группы для образования
-    _education_groups = ["institution", "level", "program", "start_year", "end_year"]
+    _education_groups = ["institution", "level", "major", "start_year", "end_year"]
 
     # ===============================================================================================================
 
@@ -218,11 +219,12 @@ class Extractor:
         db_data = {map_dict.get(k): v for k, v in data_dict.items()}
         return db_data
 
-    def split_dict(self, d: dict) -> list[dict]:
+    def split_dict(self, d: dict) -> dict[dict]:
         """Разделяет результат парсинга на несколько словарей
         для Pydantic-моделей."""
 
         extractor = Extractor()
+        _data_dict = {}
 
         _applicant_keys = ["ФИО", "Телефон", "Email", "Город", "Дата рождения"]
         _resume_keys = ["Вакансия", "Зарплата", "Дополнительная информация"]
@@ -237,7 +239,13 @@ class Extractor:
         experience_list = extractor.extract_experience_blocks(d.get("Опыт работы"))
         skill_list = extractor.extract_skills(d.get("Навыки"))
 
-        return applicant, resume, education_list, experience_list, skill_list
+        _data_dict["applicant"] = applicant
+        _data_dict["resume"] = resume
+        _data_dict["education_list"] = education_list
+        _data_dict["experience_list"] = experience_list
+        _data_dict["skill_list"] = skill_list
+
+        return _data_dict
 
     def _prettify_date(self, text: str) -> date | None:
         """Унификация формата даты."""
@@ -291,11 +299,23 @@ class Extractor:
             if match:
                 start_date = self._prettify_date(match.group(1).strip())
                 end_date = self._prettify_date(match.group(2).strip())
+
+                # --- Вариант 1: компания - должность в одной строке ---
                 company_position_line = lines[i - 1].strip()
-                # Разделяем по первому тире
-                parts = re.split(r"\s*[-–—]\s*", company_position_line, maxsplit=1)
-                company = parts[0].strip()
-                position = parts[1].strip()
+                if (
+                    "-" in company_position_line
+                    or "–" in company_position_line
+                    or "—" in company_position_line
+                ):
+                    parts = re.split(r"\s*[-–—]\s*", company_position_line, maxsplit=1)
+                    company = parts[0].strip()
+                    position = parts[1].strip()
+
+                # --- Вариант 2: компания на строку выше, должность на строку выше даты ---
+                else:
+                    company = lines[i - 2].strip()
+                    position = lines[i - 1].strip()
+
                 results.append(
                     {
                         "company": company,
@@ -310,7 +330,7 @@ class Extractor:
     def extract_education_blocks(self, text: str) -> List[Dict[str, str]]:
         """
         Разбирает текст образования на блоки.
-        Берёт только institution, level, program, start_year, end_year.
+        Берёт только institution, level, major, start_year, end_year.
         """
         lines = text.splitlines()
         results = []
@@ -349,7 +369,7 @@ class Extractor:
 
     def extract_skills(self, text: str) -> list[str]:
         """Разбирает текст навыков"""
-        skill_list = [s.strip() for s in text.split("\n")]
+        skill_list = [s.strip() for s in text.split("\n") if s.strip()]
         return skill_list
 
 
@@ -374,4 +394,4 @@ if __name__ == "__main__":
     # a, b, c, d, e = add
     # pprint(b.get("additional_info"))
 
-    print(add)
+    pprint(add)
