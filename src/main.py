@@ -1,9 +1,12 @@
-import os
 from pprint import pprint  # pragma: no cover
-from database.database import Database
+
+import argparse
+import threading
+import time
+
 from utils.config import Config
 from parser.parser import Parser
-
+from database.database import Database
 
 from utils.logger import create_logger
 
@@ -24,7 +27,6 @@ if __name__ == "__main__":
     # clear_output_dir()
 
     database = Database()
-
     database._delete_everything()
 
     parser = Parser(config)
