@@ -107,3 +107,51 @@ def nginx(session):
         "nginx",
         external=True,
     )
+
+@nox.session
+def minio(session):
+    print("api: http://127.0.0.1:9000")
+    print("ui: http://127.0.0.1:9090")
+    print("minioadmin/minioadmin")
+
+    session.run(
+        # "sudo",
+        "docker",
+        "run",
+        "-d",
+        "-p",
+        "9000:9000",
+        "-p",
+        "9090:9090",
+        "minio/minio",
+        "server",
+        "/export",
+        "--console-address",
+        ":9090"
+    )
+
+
+@nox.session
+def rabbit(session):
+    print("api: http://127.0.0.1:5672")
+    print("ui: http://127.0.0.1:15672")
+    print("user/password")
+
+    session.run(
+        # "sudo",
+        "docker",
+        "run",
+        # "-d",
+        "--rm",
+        "--name",
+        "rabbitmq",
+        "-p",
+        "5672:5672",
+        "-p",
+        "15672:15672",
+        "-e",
+        "RABBITMQ_DEFAULT_USER=user",
+        "-e",
+        "RABBITMQ_DEFAULT_PASS=password",
+        "rabbitmq:3-management"
+    )
