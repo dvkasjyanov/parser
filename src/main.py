@@ -23,9 +23,9 @@ if __name__ == "__main__":
 
     # clear_output_dir()
 
-    # database = Database()
+    database = Database()
 
-    # database._delete_everything()
+    database._delete_everything()
 
     parser = Parser(config)
     parser.parse_docs()

@@ -1,17 +1,37 @@
 from datetime import date
 from pprint import pprint
 import re
-from typing import Dict, List
+from typing import Dict, List, NamedTuple
 from loguru import logger
 
 
-"""
-Функции для экстракции опыта, образования и навыков - костыли, которые в скором времени
-будут заменены более компактными и корректно работающими шаблонами re. 
+class ReInfo(NamedTuple):
+    """
+    RegEx Borodin-style :)
+    Вспомогательный класс для организации информации об искомых полях.
 
-Ставлю прагму. Считаю, что тесты для этих функций избыточны по причине того, что они являются 
-лишь временным решением.
-"""
+    templates:
+        Список регулярных выражений.
+        Позволяет учитывать различные шаблоны резюме.
+
+    block:
+        Часть текста, в котором будет производится поиск.
+        По умолчанию - весь текст.
+        Позволяет локализовать поиск.
+
+    all_entries:
+        Все вхождения (True), либо одно (False).
+        По умолчанию - только одно.
+
+    multi_fields:
+        Вернётся одно значение (False) или список словарей (True).
+        По умолчанию - одно значение.
+    """
+
+    templates: List[str]
+    block: str = r"(?P<content>[\s\S]*)"
+    all_entries: bool = False
+    multi_fields: bool = False
 
 
 class Extractor:
@@ -19,353 +39,186 @@ class Extractor:
 
     # Шаблоны для парсинга.
     _dict_re_templates = {
-        "full_name": r"((\b[А-ЯЁ][а-яё]*)? +[А-ЯЁ][а-яё]* +[А-ЯЁ][а-яё]*\b)",
-        "phone": r"(\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})",
-        "email": r"(\b[\w\.]+[^.]@[^.]\w+\.\w{2,}\b)",
-        "city": r"\b(?:Город|город|Гор.|гор.|Г.|г.)\b[:-]? ?([А-ЯЁ][а-яё]+([ -]*[а-яё]+)?([ -]*[А-ЯЁ][а-яё]+)?)",
-        "birthday": r"(?:Дата рождения)?:? ?(\d\d.\d\d.\d\d\d\d)",
-        "vacancy": r"(?:Должность|Вакансия|Позиция):? *[\n]*([0-9 \/A-Za-z\-А-ЯЁа-яё\(\)]*)",
-        "salary": r"((от|От|до|До)?\s*[\d\s.]+\s*(руб(?:лей)?|евро|доллар(?:ов)?))",
-        "experience": r"(?:Опыт работы[ :]?)([\s\S]*?)(?:Достижения|Образование|Навыки|\Z)",
-        "education": r"(?:Образование[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Навыки|\Z)",
-        "skill": r"(?:Навыки[ :]?)([\s\S]*?)(?:Достижения|Опыт работы|Образование|\Z)",
+        "full_name": ReInfo(
+            templates=[
+                r"(?P<full_name>(\b[А-ЯЁ][а-яё]*)? +[А-ЯЁ][а-яё]* +[А-ЯЁ][а-яё]*\b)"
+            ]
+        ),
+        "phone": ReInfo(
+            templates=[
+                r"(?P<phone>\+?\d?[ -]*\(?\d{3}\)?[ -]*\d{3}[ -]*\d{2}[ -]*\d{2})"
+            ]
+        ),
+        "email": ReInfo(templates=[r"(?P<email>\b[\w\.]+[^.]@[^.]\w+\.\w{2,}\b)"]),
+        "city": ReInfo(
+            templates=[
+                r"\b(?:Город|город|Гор.|гор.|Г.|г.)\b[:-]? ?(?P<city>[А-ЯЁ][а-яё]+([ -]*[а-яё]+)?([ -]*[А-ЯЁ][а-яё]+)?)"
+            ]
+        ),
+        "birthday": ReInfo(
+            templates=[r"(?:Дата рождения)?:? ?(?P<birthday>\d\d.\d\d.\d\d\d\d)"]
+        ),
+        "vacancy": ReInfo(
+            templates=[
+                r"(?:Должность|Вакансия|Позиция):? *[\n]*(?P<vacancy>[0-9 \/A-Za-z\-А-ЯЁа-яё\(\)]*)"
+            ]
+        ),
+        "salary": ReInfo(templates=[r"(?P<salary>[\d .]*)?рублей"]),
+        "additional_info": ReInfo(
+            templates=[
+                r"Цель[ :$]*(?P<additional_info>[\s\S]*?)(Достижения|Опыт работы|Навыки|Дополнительная информация|О себе|\Z)",
+                r"О себе[ :$]*(?P<additional_info>[\s\S]*?)(Достижения|Опыт работы|Навыки|Дополнительная информация|Цель|\Z)",
+                r"Дополнительная информация[ :$]*(?P<additional_info>[\s\S]*?)(Достижения|Опыт работы|Навыки|О себе|Цель|\Z)",
+            ],
+            all_entries=True,
+        ),
+        "experience": ReInfo(
+            templates=[
+                r"(?P<company>[\w \-\"\(\)]*) — (?P<position>[\w \-\"\(\)]*)\n(?P<start_date>[\d\w ]*) — (?P<end_date>[\d\w ]*)",
+                r"(?P<company>[\w \-\"\(\)]*)\n(?P<position>[\w \-\"\(\)]*)\n(?P<start_date>[\d\w ]*) — (?P<end_date>[\d\w ]*)",
+                r"(?P<position>[\w \-\"\(\)]*)\n(?P<company>[\w \-\"\(\)]*),[ \w]*\n(?P<start_date>[\d\w ]*) — (?P<end_date>[\d\w ]*)",
+                r"(?P<position>[\w \-\"\(\)]*)\n(?P<company>[\w \-\"\(\)]*), *(?P<start_date>[\d\w ]*)\–(?P<end_date>[\d\w ]*)",
+            ],
+            block=r"Опыт работы[ :]*(?P<content>[\s\S]*?)(Достижения|Образование|Навыки|Дополнительная информация|О себе|\Z)",
+            all_entries=True,
+            multi_fields=True,
+        ),
+        "education": ReInfo(
+            templates=[
+                r"(?P<institution>[\w \-\"\(\)\,]*)\n(?P<level>[\w \-]*), (?P<major>[\w \-\"]*) \((?P<start_year>[\d]*) — (?P<end_year>[\d]*)\)",
+                r"(?P<institution>[\w \-\"\(\)\,]*)\n(?P<level>[\w \-]*), (?P<major>[\w \-\"]*)\n(?P<start_year>[\d]*) — (?P<end_year>[\d]*)",
+                r"(?P<institution>[\w \-\"\(\)\,]*)\n(?P<major>[\w \-\"]*)\((?P<start_year>[\d]*)\)",
+                r"(?P<major>[\w \-\"]*)\n(?P<institution>[\w \-\"\(\)\,]*)\, (?P<start_year>[\d]*)\–(?P<end_year>[\d]*)",
+                r"(?P<institution>[\w \-\"\(\)\,]*)\n(?P<end_year>[\d]*) г\.",
+            ],
+            block=r"Образование[ :$]*(?P<content>[\s\S]*?)(Достижения|Опыт работы|Навыки|Дополнительная информация|О себе|\Z)",
+            all_entries=True,
+            multi_fields=True,
+        ),
+        "skill": ReInfo(
+            templates=[r"[·•]*(?P<name>[\w\.\/\(\) \-—\:]*)(\n|, )"],
+            block=r"Навыки[ :$]*(?P<content>[\s\S]*?)(Достижения|Опыт работы|Образование|Дополнительная информация|О себе|\Z)",
+            all_entries=True,
+            multi_fields=True,
+        ),
     }
 
-    # ===============================================================================================================
-
-    # Шаблон для парсинга опыта работы
-    _expirience_date_pattern = r"(?:\w+\s+\d{4}|\d{2}\.\d{4}|настоящее\s+время)"
-
-    # Именованные группы для опыта работы
-    _expirience_groups = ["company", "position", "start", "end"]
-
-    # ===============================================================================================================
-
-    # Шаблон для парсинга полей образования
-    _education_period_pattern = r"\((\d{4})(?:\s*—\s*(\d{4}|настоящее время))?\)"
-
-    # Именованные группы для образования
-    _education_groups = ["institution", "level", "major", "start_year", "end_year"]
-
-    # ===============================================================================================================
-
-    # Словарь месяцев
-    _months_ru = {
-        "янв": 1,
-        "фев": 2,
-        "март": 3,
-        "апр": 4,
-        "ма": 5,
-        "июн": 6,
-        "июл": 7,
-        "авг": 8,
-        "сент": 9,
-        "окт": 10,
-        "ноябр": 11,
-        "декабр": 12,
-    }
-
-    # Ключевые слова, которые нужно будет убрать из текста после парсинга.
-    _keywords = [
-        "ФИО",
-        "Телефон",
-        "Email",
-        "Город",
-        "Дата рождения",
-        "Вакансия",
-        "Зарплата",
-        "Опыт работы",
-        "Образование",
-        "Навыки",
-        "Резюме",
-        "Имя",
-        "Номер телефона",
-        "Номер",
-        "Электронная почта",
-        "Должность",
-        "Позиция",
-        "Родился",
-        "родился",
-        "рублей",
-        "евро",
-        "долларов",
-        "на руки",
-        "Дополнительная информация",
-        "Россия",
-        "Желаемый уровень заработной платы",
-        "Контактная информация",
-    ]
-
-    # Символы, которые нужно убрать слева и справа от основного текста.
-    _char_to_strip = "\n\t :,()."
-
-    # Порядок очистки полей из текста от самых больших до самых легковесных
-    _priority = [
-        "experience",
-        "education",
-        "skill",
-        "vacancy",
-        "full_name",
-        "phone",
-        "email",
-        "city",
-        "birthday",
-        "salary",
-    ]
-
-    # ===============================================================================================================
-
-    def extract_by_pattern(self, pattern: str, text: str = None) -> str:
-        """Парсинг конкретного поля по шаблону регулярного выражения.
-        Вернёт пустую строку, если нет совпадений.
+    def extract_re_info(self, re_info: ReInfo, text: str) -> List[Dict[str, str]] | str:
+        """Вытаскивает из строки подстроку, которая подходит под данные, указанные в re_info.
 
         Args:
-            pattern (str): Шаблон регулярного выражения.
-            text (str): Текст, по которому производится парсинг.
+            re_info (ReInfo): Информация об искомом поле в виде набора регулярных выражений.
+            text (str): Строка в которой ищем подстроку.
         Returns:
-            str: Текст, извлеченный из файла.
+            List[Dict] | str:
+            - Список словарей для experience/education/skill,
+            - Строка для additional_info и остальных полей.
         """
 
-        match = re.search(pattern, text)
+        if not (block := re.search(re_info.block, text)):
+            return
+        block = block["content"].strip()
 
-        if not match:
-            return ""
-        else:
-            return match.group(1).strip()
+        if re_info.all_entries:
+            matches = [
+                {
+                    k: v.strip() if isinstance(v, str) else v
+                    for k, v in m.groupdict().items()
+                }
+                for t in re_info.templates
+                for m in re.finditer(t, block)
+            ]
 
-    def extract_additional_data(self, text: str, intermediate_parse: dict) -> str:
-        """Парсит дополнительную информацию на основе готового парсинга основных полей.
+            if re_info.multi_fields:
+                return matches
 
-        Args:
-            text (str): Текст документа, который нужно распарсить.
-            intermediate_parse (dict): Словарь с результатами парсинга основных полей.
+            else:  # Для additional_info -> собрать строку
+                contents = [
+                    m.get("additional_info").strip()
+                    for m in matches
+                    if "additional_info" in m
+                ]
+                return " ".join(filter(None, contents)) if contents else None
 
-        Returns:
-            str: Текст поля "Дополнительная информация".
-        """
-
-        for field in self._priority:
-            parsed_field = intermediate_parse.get(field, "")
-            text = text.replace(parsed_field, "")
-
-        for word in self._keywords:
-            text = text.replace(word, "")
-
-        if text.endswith("."):
-            text = text.strip(self._char_to_strip) + "."
-        else:
-            text = text.strip(self._char_to_strip)
-
-        additional_data = re.sub(
-            r"\n[^A-Za-zА-ЯЁа-яё0-9]*\n", "\n", text
-        )  # Убираем мусорные куски строк без букв и цифр
-
-        return additional_data
-
-    def extract_all(self, text: str) -> dict[str]:
-        """Парсинг файла по всем полям целиком. Возвращает словарь с найденными по шаблонам значениями.
-
-        Args:
-            text (str): Текст документа, который нужно распарсить.
-        Returns:
-            dict: Словарь с результатами парсинга.
-        """
-
-        dict_parse = {}
-
-        for field, pattern in self._dict_re_templates.items():
-            dict_parse[field] = self.extract_by_pattern(pattern, text)
-            if not dict_parse[field]:
-                # logger
-                logger.warning(
-                    f"При парсинге поле '{field}' оказалось пустым. Проверьте файл и шаблон регулярного выражения."
-                )
-
-        dict_parse["additional_info"] = self.extract_additional_data(text, dict_parse)
-        if not dict_parse["additional_info"]:
-            # logger
-            logger.warning(
-                "При парсинге поле 'Дополнительная информация' (additional_info) оказалось пустым. Проверьте файл и шаблон регулярного выражения."
-            )
-
-        return dict_parse
-
-    # ===============================================================================================================
-
-    def split_dict(self, d: dict) -> dict[dict]:  # pragma: no cover
-        """Разделяет результат парсинга на несколько словарей
-        для добавления в БД."""
-
-        extractor = Extractor()
-        _data_dict = {}
-
-        _applicant_keys = ["full_name", "phone", "email", "city", "birthday"]
-        _resume_keys = ["vacancy", "salary", "additional_info"]
-
-        applicant = {k: d.get(k) for k in _applicant_keys}
-        resume = {k: d.get(k) for k in _resume_keys}
-
-        education_list = extractor.extract_education_blocks(d.get("education"))
-        experience_list = extractor.extract_experience_blocks(d.get("experience"))
-        skill_list = extractor.extract_skills(d.get("skill"))
-
-        _data_dict["applicant"] = applicant
-        _data_dict["resume"] = resume
-        _data_dict["education_list"] = education_list
-        _data_dict["experience_list"] = experience_list
-        _data_dict["skill_list"] = skill_list
-
-        return _data_dict
-
-    def _prettify_date(self, text: str) -> date | None:  # pragma: no cover
-        """Унификация формата даты."""
-
-        text = text.strip().lower()
-
-        if "настоящее время" in text:
-            return None
-
-        # Формат "Май 2019"
-        match = re.match(r"([а-яё]+)\s+(\d{4})", text)
-        if match:
-            month_name, year = match.groups()
-            for key, m in self._months_ru.items():
-                if month_name.startswith(key):
-                    date_obj = date(int(year), m, 1)
-                    return date_obj.isoformat()
-
-        # Формат "05.2019"
-        match = re.match(r"(\d{2})\.(\d{4})", text)
-        if match:
-            month, year = match.groups()
-            date_obj = date(int(year), int(month), 1)
-            return date_obj.isoformat()
-
-        # Только год
-        match = re.match(r"(\d{4})", text)
-        if match:
-            year = match.group(1)
-            date_obj = date(int(year), 1, 1)
-            return date_obj.isoformat()
-
-        return None
-
-    def extract_experience_blocks(
-        self, text: str
-    ) -> List[Dict[str, str]]:  # pragma: no cover
-        """
-        Разбирает текст опыта работы на блоки.
-        Берёт только company, position, start, end.
-        """
-        lines = text.splitlines()
-        results = []
-
-        # Паттерн для строки с периодом работы
-        date_re = re.compile(
-            rf"({self._expirience_date_pattern})\s*[-–—]\s*({self._expirience_date_pattern})",
-            re.IGNORECASE,
-        )
-
-        for i, line in enumerate(lines):
-            match = date_re.search(line)
+        for t in re_info.templates:
+            match = re.search(t, block)
             if match:
-                start_date = self._prettify_date(match.group(1).strip())
-                end_date = self._prettify_date(match.group(2).strip())
+                gd = {
+                    k: v.strip() if isinstance(v, str) else v
+                    for k, v in match.groupdict().items()
+                }
+                return next(iter(gd.values()))
 
-                # --- Вариант 1: компания - должность в одной строке ---
-                company_position_line = lines[i - 1].strip()
-                if (
-                    "-" in company_position_line
-                    or "–" in company_position_line
-                    or "—" in company_position_line
-                ):
-                    parts = re.split(r"\s*[-–—]\s*", company_position_line, maxsplit=1)
-                    company = parts[0].strip()
-                    position = parts[1].strip()
+    def build_data_dict(self, data_str: str) -> dict:
+        """Выгрузить необходимые данные из строки в словарь. Если данных нет, значение - ''.
+        В функции происходит очистка skill от словарей с пустыми значениями.
 
-                # --- Вариант 2: компания на строку выше, должность на строку выше даты ---
-                else:
-                    company = lines[i - 2].strip()
-                    position = lines[i - 1].strip()
-
-                results.append(
-                    {
-                        "company": company,
-                        "position": position,
-                        "start_date": start_date,
-                        "end_date": end_date,
-                    }
-                )
-
-        return results
-
-    def extract_education_blocks(
-        self, text: str
-    ) -> List[Dict[str, str]]:  # pragma: no cover
+        Args:
+            data_str (str): Исходный текст.
+        Returns:
+            dict: Словарь с данными.
         """
-        Разбирает текст образования на блоки.
-        Берёт только institution, level, major, start_year, end_year.
-        """
-        lines = text.splitlines()
-        results = []
 
-        for i, line in enumerate(lines):
-            match = re.search(self._education_period_pattern, line)
-            if match and i > 0:
-                period = match.group(0).strip("()").strip()
-                years = re.findall(r"\d{4}", period)
-                start_year = years[0] if years else None
-                end_year = years[1] if len(years) > 1 else None
+        d = {
+            attribute: self.extract_re_info(re_info, data_str)
+            for attribute, re_info in self._dict_re_templates.items()
+        }
 
-                institution_line = lines[i - 1].strip()
+        if "skill" in d and isinstance(d["skill"], list):
+            d["skill"] = [s for s in d["skill"] if s.get("name", "").strip()]
 
-                # Оставляем строку до скобок
-                before_period = line[: match.start()].strip()
+        return d
 
-                if "," in before_period:
-                    level, major = [p.strip() for p in before_period.split(",", 1)]
-                else:
-                    level, major = "", before_period  # курс или программа без уровня
+    # ===============================================================================================================
 
-                block = {group: "" for group in self._education_groups}
-                block.update(
-                    {
-                        "institution": institution_line,
-                        "level": level,
-                        "major": major,
-                        "start_year": start_year,
-                        "end_year": end_year,
-                    }
-                )
-                results.append(block)
+    # # Словарь месяцев
+    # _months_ru = {
+    #     "янв": 1,
+    #     "фев": 2,
+    #     "март": 3,
+    #     "апр": 4,
+    #     "ма": 5,
+    #     "июн": 6,
+    #     "июл": 7,
+    #     "авг": 8,
+    #     "сент": 9,
+    #     "окт": 10,
+    #     "ноябр": 11,
+    #     "декабр": 12,
+    # }
 
-        return results
+    # def _prettify_date(self, text: str) -> date | None:  # pragma: no cover
+    #     """Унификация формата даты."""
 
-    def extract_skills(self, text: str) -> list[str]:  # pragma: no cover
-        """Разбирает текст навыков"""
-        skill_list = [s.strip() for s in text.split("\n") if s.strip()]
-        return skill_list
+    #     text = text.strip().lower()
+
+    #     # Формат "Май 2019"
+    #     match = re.match(r"([а-яё]+)\s+(\d{4})", text)
+    #     if match:
+    #         month_name, year = match.groups()
+    #         for key, m in self._months_ru.items():
+    #             if month_name.startswith(key):
+    #                 date_obj = date(int(year), m, 1)
+    #                 return date_obj.isoformat()
+
+    #     # Формат "05.2019"
+    #     match = re.match(r"(\d{2})\.(\d{4})", text)
+    #     if match:
+    #         month, year = match.groups()
+    #         date_obj = date(int(year), int(month), 1)
+    #         return date_obj.isoformat()
+
+    #     # Только год
+    #     match = re.match(r"(\d{4})", text)
+    #     if match:
+    #         year = match.group(1)
+    #         date_obj = date(int(year), 1, 1)
+    #         return date_obj.isoformat()
+
+    #     return None
 
 
-if __name__ == "__main__":  # pragma: no cover
-    parser_data = {
-        "ФИО": "Зайцева Татьяна Максимовна",
-        "Телефон": "+7 (920) 456-78-90",
-        "Email": "t.zaytseva.job@gmail.com",
-        "Город": "Воронеж",
-        "Дата рождения": "12.11.1992",
-        "Вакансия": "Маркетолог",
-        "Зарплата": "80 000 рублей",
-        "Опыт работы": 'ООО "АвтоматизацияПродаж" — Email-маркетолог\nМай 2019 — настоящее время\n Настройка цепочек писем\n А/В тестирование тем и контента\n Анализ метрик открытий/кликов\n\nООО "ИнтернетМагазин" — Маркетолог\nОктябрь 2016 — Апрель 2019\n Ведение CRM-рассылок\n Создание контента для писем\n Сегментация баз',
-        "Образование": 'Воронежский государственный университет\nБакалавр, Реклама (2010 — 2014)\nОнлайн-школа Emailcraft\nКурс "Профессия email-маркетолог" (2018)',
-        "Навыки": "MailChimp\n SendPulse\n Unisender\n HTML/CSS (базовый)\n Копирайтинг для рассылок",
-        "Дополнительная информация": "О себе:\n-маркетолог с экспертизой в автоматизации рассылок. Повысила конверсию писем на 25-40%. К командировкам не готова",
-    }
-
+if __name__ == "__main__":
     extractor = Extractor()
-    add = extractor.split_dict(parser_data)
-
-    # a, b, c, d, e = add
-    # pprint(b.get("additional_info"))
-
-    pprint(add)
+    text = 'Соколова Анна Дмитриевна\nТелефон: +7 (905) 678-90-12\nEmail: anna.sokolova@email.com\nГород: Нижний Новгород, Россия\nДата рождения: 30.12.1993\nВакансия: Маркетолог\nЖелаемый уровень заработной платы: 85 000 рублей (на руки)\nО себе:\nКреативная и инициативная, умею разрабатывать и реализовывать маркетинговые стратегии. Опыт работы в маркетинге более 5 лет. К командировкам не готова.\nОпыт работы:\nООО "МаркетПро" — Маркетолог\nФевраль 2020 — настоящее время\nРазработка и проведение рекламных кампаний\nАнализ рынка и конкурентов\nSMM и контент-маркетинг\nООО "РекламаПлюс" — Ассистент маркетолога\nМарт 2017 — Январь 2020\nПодготовка рекламных материалов\nВедение социальных сетей\nАналитика эффективности рекламы\nОбразование:\nНижегородский государственный университет им. Лобачевского\nБакалавр, Реклама и связи с общественностью (2011 — 2015)\nНижегородский институт бизнеса\nПрофессиональная переподготовка, Интернет-маркетинг (2016 — 2017)\nНавыки:\nSMM\nКонтент-маркетинг\nАналитика\nPhotoshop, Illustrator\n\n'
+    pprint(extractor.build_data_dict(text))

@@ -1,6 +1,7 @@
 import hashlib
 import os
 import json
+from typing import Dict, List, NamedTuple, Optional
 from loguru import logger
 
 from utils.config import Config
@@ -9,6 +10,18 @@ from reader.reader import Reader
 from extractor.extractor import Extractor
 from database.database import Database
 from utils.timer import timer
+
+
+class DB_Entity(NamedTuple):
+    """Класс для удобного разделения результата работы
+    экстрактора на несколько словарей, соответствующих
+    сущностям в БД."""
+
+    applicant: Dict[str, Optional[str]]
+    resume: Dict[str, Optional[str]]
+    education_list: List[Dict[str, Optional[str]]]
+    experience_list: List[Dict[str, Optional[str]]]
+    skill_list: List[Dict[str, Optional[str]]]
 
 
 class Parser:
@@ -23,35 +36,56 @@ class Parser:
         self.failed_filepaths = []
         self.total_files = 0
 
-    def save_to_json(self, data_dict: dict, filename: str):
+        # Паттерн "Стратегия"
+        if self.config.save_regime == "json":
+            self.save = lambda filename, data_dict: self.save_to_json(
+                filename, data_dict
+            )
+        elif self.config.save_regime == "db":
+            self.save = lambda filename, data_dict: self.save_to_db(data_dict)
+
+    def _split_dict(self, data_dict: dict) -> DB_Entity:
+        """Разделяет словарь с результатами парсинга на словари,
+        содержащие поля конкретных сущностей.
+        """
+        applicant_fields = ["full_name", "phone", "email", "city", "birthday"]
+        resume_fields = ["vacancy", "salary", "additional_info"]
+
+        return DB_Entity(
+            applicant={k: data_dict.get(k) for k in applicant_fields},
+            resume={k: data_dict.get(k) for k in resume_fields},
+            education_list=data_dict.get("education", []),
+            experience_list=data_dict.get("experience", []),
+            skill_list=data_dict.get("skill", []),
+        )
+
+    def save_to_json(self, filename: str, data_dict: dict):
         """Сохраняет словарь в .json файл.
 
         Args:
+            filename (str): Имя файла.
             data_dict (dict): Данные для сохранения.
-            filename (str): Имя .json файла.
         """
 
-        with open(filename, "w", encoding="utf-8") as f:
+        filename_wo_ext = os.path.splitext(filename)[0]
+        output_file_name = f"{filename_wo_ext}.json"
+        output_path = os.path.join(self.config.output_dir, output_file_name)
+
+        with open(output_path, "w", encoding="utf-8") as f:
             json.dump(data_dict, f, ensure_ascii=False, indent=4)
-
-    def get_skill_id(self, database: Database, skill: str):
-        """Функция для работы со справочником skill.
-        Не допускает дублирование записей."""
-
-        sql = "SELECT id FROM skill WHERE name = %s"
-        database.cur.execute(sql, (skill,))
-        row = database.cur.fetchone()
-        if row:
-            return row[0]
-        else:
-            return None
+            logger.info(f"Файл обработан. Сохранен в: {output_path}")
 
     # TODO: file_bytes: bytes,
-    def save_to_db(self, data_dict):
-        """Сохранение данных в таблицы БД одной транзакцией."""
+    def save_to_db(self, data_dict: dict):
+        """Сохранение данных в таблицы БД одной транзакцией.
+
+        Args:
+            data_dict (Dict[List]): Результат работы экстрактора.
+        """
 
         database = Database()
-        extractor = Extractor()
+        # Разделение на entity
+        db_entity = self._split_dict(data_dict)
 
         # file_hash = hashlib.sha256(file_bytes).digest()
         # cv_file = {"file_hash": file_hash}
@@ -60,11 +94,11 @@ class Parser:
         try:
             database.conn.autocommit = False  # ACID: Соблюдаю атомарность транзакций
 
-            applicant = data_dict.get("applicant")
-            resume = data_dict.get("resume")
-            education_list = data_dict.get("education_list")
-            experience_list = data_dict.get("experience_list")
-            skill_list = data_dict.get("skill_list")
+            applicant = db_entity.applicant
+            resume = db_entity.resume
+            education_list = db_entity.education_list
+            experience_list = db_entity.experience_list
+            skill_list = db_entity.skill_list
 
             applicant_id = database.insert("applicant", applicant)
             # cv_file_id = database.insert("cv_file", cv_file)
@@ -79,9 +113,9 @@ class Parser:
 
             for skill in skill_list:
 
-                skill_id = self.get_skill_id(database, skill)
+                skill_id = database.get_skill_id(skill)
                 if skill_id is None:
-                    skill_id = database.insert("skill", {"name": skill})
+                    skill_id = database.insert("skill", skill)
 
                 database.insert(
                     "resume_to_skill", {}, resume_id=resume_id, skill_id=skill_id
@@ -115,21 +149,11 @@ class Parser:
                 cv_str = reader.read_file(
                     filename, file_bytes
                 )  # Читаем житие (CV, или Curriculum Vitae)
-                raw_parsing = extractor.extract_all(cv_str)  # Парсинг
-                data_dict = raw_parsing
-                # TODO: ПЕРЕДЕЛАЙ ЭТОТ КОСТЫЛЬ! ИСПРАВЬ EXTRACTOR!
 
-                if self.config.save_regime == "json":
-                    filename_wo_ext = os.path.splitext(filename)[0]
-                    output_file_name = f"{filename_wo_ext}.json"
-                    output_path = os.path.join(self.config.output_dir, output_file_name)
-                    self.save_to_json(data_dict, output_path)
-                    # logger
-                    logger.info(f"Файл обработан. Сохранен в: {output_path}")
+                data_dict = extractor.build_data_dict(cv_str)
 
-                elif self.config.save_regime == "db":
-                    data_dict = extractor.split_dict(d=raw_parsing)
-                    self.save_to_db(data_dict)
+                # Инкапсулирую метод сохранения через стратегию
+                self.save(filename=filename, data_dict=data_dict)
 
                 self.processed_files += 1
 

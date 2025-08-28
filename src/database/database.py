@@ -42,7 +42,13 @@ class Database(metaclass=Singleton):
     # ======================================================================================================================
 
     def insert(self, table: str, data: dict, **foreign_keys: Optional[dict[str, str]]):
-        """Вставляет одну запись в таблицу."""
+        """Вставляет одну запись в таблицу.
+
+        Args:
+            table (str): Название таблицы БД.
+            data (dict): Словарь, соответствующий данной сущности.
+            foreign_keys: Опциональные аргументы, соответствующие первичным ключам таблиц.
+        """
 
         columns = list(data.keys()) + list(foreign_keys.keys())
         placeholders = ",".join(["%s"] * len(columns))
@@ -62,9 +68,22 @@ class Database(metaclass=Singleton):
             logger.error(f"Ошибка при добавлении в БД: {e}")
             raise
 
+    def get_skill_id(self, skill: dict[str, Optional[str]]):
+        """Функция для работы со справочником skill.
+        Не допускает дублирование записей."""
+
+        sql = "SELECT id FROM skill WHERE name = %s"
+        self.cur.execute(sql, (skill.get("name"),))
+        row = self.cur.fetchone()
+        if row:
+            return row[0]
+        else:
+            return None
+
     def clear_table(self, table: str):
         try:
             self.cur.execute(f"DELETE FROM {table}")
+            self.conn.commit()
             logger.info(f"Таблица {table} очищена")
 
         except Exception as e:
