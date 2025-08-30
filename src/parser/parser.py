@@ -36,9 +36,6 @@ class Parser:
         self.failed_filepaths = []
         self.total_files = 0
 
-        # Выбор источника данных
-        self.source = get_source_from_config(self.config)  # pragma: no cover
-
         # Паттерн "Стратегия"
         if self.config.save_regime == "json":
             self.save = lambda filename, data_dict: self.save_to_json(
@@ -144,7 +141,10 @@ class Parser:
         reader = Reader()  # pragma: no cover
         extractor = Extractor()  # pragma: no cover
 
-        for filename, file_bytes in self.source.get_files_from_source():
+        # Выбор источника данных
+        source = get_source_from_config(self.config)  # pragma: no cover
+
+        for filename, file_bytes in source.get_files_from_source():
 
             try:
                 cv_str = reader.read_file(

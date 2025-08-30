@@ -1,3 +1,4 @@
+import argparse
 import os
 from dotenv import load_dotenv
 
@@ -12,11 +13,20 @@ class Config(metaclass=Singleton):
     это гарантирует неизменность настроек на время исполнения программы.
     """
 
+    def override(self, args: argparse.Namespace):
+        """Заменяет значения, указанные как аргументы CLI."""
+        for key, value in vars(args).items():
+            if value is not None:  # Заменяем только явно переданные
+                setattr(self, key, value)
+
     def __init__(self):  # pragma: no cover
         load_dotenv()
 
         # Тип источника данных.
         self.source_type = os.environ.get("SOURCE_TYPE", "local")
+
+        # Брать только новые файлы (True) или все (False). По умолчанию все.
+        self.new_only = os.environ.get("NEW_ONLY", False)
 
         # Обработка файлов .docx и .pdf, архивов .zip или всё вместе.
         self.processing_mode = os.environ.get("PROCESSING_MODE", "files")
@@ -40,7 +50,7 @@ class Config(metaclass=Singleton):
 
         # Настройки email.
         self.mail_host = os.environ.get("MAIL_HOST")
-        self.mail_folder = os.environ.get("MAIL_FOLDER", "Inbox")
+        self.mail_folder = os.environ.get("MAIL_FOLDER", "INBOX")
         self.mail_username = os.environ.get("MAIL_USERNAME")
         self.mail_password = os.environ.get("MAIL_PASSWORD")
 

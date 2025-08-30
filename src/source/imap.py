@@ -1,7 +1,4 @@
-import email
-import imaplib
-import time
-from imap_tools import MailBox
+from imap_tools import MailBox, AND
 from typing import Iterable, Tuple
 
 from loguru import logger
@@ -18,12 +15,11 @@ class IMAPSource(BaseSource):
         self.host = self.config.mail_host
         self.username = self.config.mail_username
         self.password = self.config.mail_password
-        self.folder = self.config.mail_folder
 
     def connect(self):
         """Подключение к почте via IMAP."""
         mailbox = MailBox(self.host)
-        mailbox.login(self.username, self.password, self.folder)
+        mailbox.login(self.username, self.password)
         return mailbox
 
     def get_files_from_source(self) -> Iterable[Tuple[str, bytes]]:
@@ -33,9 +29,13 @@ class IMAPSource(BaseSource):
             with self.connect() as mb:
                 logger.success(f"Подключение к {self.username} через IMAP установлено.")
 
-                for msg in mb.fetch():
+                criteria = (
+                    AND(seen=False)
+                    if getattr(self.config, "new_only", False)
+                    else "ALL"
+                )
+                for msg in mb.fetch(criteria=criteria, mark_seen=False):
                     for att in msg.attachments:
-
                         if self._ext_is_supported(att.filename):
                             yield from self.handler(att.filename, lambda: att.payload)
 
