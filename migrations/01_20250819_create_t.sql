@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS public.applicant (
 	phone varchar,
 	email varchar,
 	city varchar,
-	birthday varchar,
+	birthday date,
 	CONSTRAINT applicant_pk PRIMARY KEY (id)
 );
 	-- CONSTRAINT applicant_unique_phone UNIQUE (phone),
@@ -55,8 +55,8 @@ CREATE TABLE IF NOT EXISTS public.experience (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
 	company varchar,
 	"position" varchar,
-	start_date varchar,
-	end_date varchar,
+	start_date date,
+	end_date date,
 	resume_id integer NOT NULL,
 	CONSTRAINT experience_pk PRIMARY KEY (id),
 	CONSTRAINT experience_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)
@@ -68,8 +68,8 @@ CREATE TABLE IF NOT EXISTS public.education (
 	institution varchar NULL,
 	major varchar NULL,
 	"level" varchar NULL,
-	start_year varchar NULL,
-	end_year varchar NULL,
+	start_year date,
+	end_year date NULL,
 	resume_id integer NOT NULL,
 	CONSTRAINT education_pk PRIMARY KEY (id),
 	CONSTRAINT education_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)

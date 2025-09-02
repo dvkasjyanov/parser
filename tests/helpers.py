@@ -92,6 +92,7 @@ def str_to_bool(val: str | None, default: bool = False) -> bool:
 class MockConfig:
     source_type = "test_source"
     processing_mode = "test_mode"
+    save_regime = "test_regime"
 
     input_dir = "/tmp/input"
     test_data_dir = "data/test_data"

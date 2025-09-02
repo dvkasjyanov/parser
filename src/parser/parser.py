@@ -1,9 +1,11 @@
+from datetime import datetime
 import hashlib
 import os
 import json
 from typing import Dict, List, NamedTuple, Optional
 from loguru import logger
 
+from parser.prettifier import Prettifier
 from utils.config import Config
 from source.factory import get_source_from_config
 from reader.reader import Reader
@@ -15,7 +17,9 @@ from utils.timer import timer
 class DB_Entity(NamedTuple):
     """Класс для удобного разделения результата работы
     экстрактора на несколько словарей, соответствующих
-    сущностям в БД."""
+    сущностям в БД.
+
+    Даты должны быть в формате DATE."""
 
     applicant: Dict[str, Optional[str]]
     resume: Dict[str, Optional[str]]
@@ -100,15 +104,28 @@ class Parser:
             experience_list = db_entity.experience_list
             skill_list = db_entity.skill_list
 
+            pretty = Prettifier()  # Унификация дат
+            applicant["birthday"] = pretty._prettify_date(applicant["birthday"])
+
             applicant_id = database.insert("applicant", applicant)
             # cv_file_id = database.insert("cv_file", cv_file)
             resume_id = database.insert("resume", resume, applicant_id=applicant_id)
             # TODO: cv_file_id=cv_file_id
 
             for experience in experience_list:
+                experience["start_date"] = pretty._prettify_date(
+                    experience["start_date"]
+                )
+                experience["end_date"] = pretty._prettify_date(
+                    experience.get("end_date")
+                )
                 database.insert("experience", experience, resume_id=resume_id)
 
             for education in education_list:
+                education["start_year"] = pretty._prettify_date(
+                    education.get("start_year")
+                )
+                education["end_year"] = pretty._prettify_date(education.get("end_year"))
                 database.insert("education", education, resume_id=resume_id)
 
             for skill in skill_list:

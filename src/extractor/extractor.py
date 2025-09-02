@@ -169,54 +169,6 @@ class Extractor:
 
         return d
 
-    # ===============================================================================================================
-
-    # # Словарь месяцев
-    # _months_ru = {
-    #     "янв": 1,
-    #     "фев": 2,
-    #     "март": 3,
-    #     "апр": 4,
-    #     "ма": 5,
-    #     "июн": 6,
-    #     "июл": 7,
-    #     "авг": 8,
-    #     "сент": 9,
-    #     "окт": 10,
-    #     "ноябр": 11,
-    #     "декабр": 12,
-    # }
-
-    # def _prettify_date(self, text: str) -> date | None:  # pragma: no cover
-    #     """Унификация формата даты."""
-
-    #     text = text.strip().lower()
-
-    #     # Формат "Май 2019"
-    #     match = re.match(r"([а-яё]+)\s+(\d{4})", text)
-    #     if match:
-    #         month_name, year = match.groups()
-    #         for key, m in self._months_ru.items():
-    #             if month_name.startswith(key):
-    #                 date_obj = date(int(year), m, 1)
-    #                 return date_obj.isoformat()
-
-    #     # Формат "05.2019"
-    #     match = re.match(r"(\d{2})\.(\d{4})", text)
-    #     if match:
-    #         month, year = match.groups()
-    #         date_obj = date(int(year), int(month), 1)
-    #         return date_obj.isoformat()
-
-    #     # Только год
-    #     match = re.match(r"(\d{4})", text)
-    #     if match:
-    #         year = match.group(1)
-    #         date_obj = date(int(year), 1, 1)
-    #         return date_obj.isoformat()
-
-    #     return None
-
 
 if __name__ == "__main__":
     extractor = Extractor()
