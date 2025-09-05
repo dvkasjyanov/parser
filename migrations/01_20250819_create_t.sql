@@ -4,34 +4,43 @@ CREATE TABLE IF NOT EXISTS public.applicant (
 	full_name varchar,
 	phone varchar,
 	email varchar,
-	city varchar,
 	birthday date,
-	CONSTRAINT applicant_pk PRIMARY KEY (id)
+	region_id integer NOT NULL,
+	CONSTRAINT applicant_pk PRIMARY KEY (id),
+	CONSTRAINT applicant_region_fk FOREIGN KEY (region_id) REFERENCES public.region(id)
 );
-	-- CONSTRAINT applicant_unique_phone UNIQUE (phone),
-	-- CONSTRAINT applicant_unique_email UNIQUE (email)
 
+-- Создание таблицы cv
+CREATE TABLE IF NOT EXISTS public.cv (
+	id int4 GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"text" text NULL,
+	"source" varchar NULL,
+	update_date timestamp with time zone NULL,
+    -- поле с двумя языками сразу
+	text_tsv tsvector GENERATED ALWAYS AS (
+    	to_tsvector('russian', coalesce("text", '')) ||
+    	to_tsvector('english', coalesce("text", ''))
+  	) STORED,
+  	CONSTRAINT cv_pk PRIMARY KEY (id)
+);
 
--- Создание таблицы cv_file
--- CREATE TABLE IF NOT EXISTS public.cv_file (
--- 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
--- 	file_data bytea NOT NULL,
--- 	CONSTRAINT cv_file_pk PRIMARY KEY (id),
--- 	CONSTRAINT cv_file_unique_binary UNIQUE (file_data)
--- );
+-- Индекс для быстрого поиска
+CREATE INDEX IF NOT EXISTS idx_cv_text_tsv
+  	ON public.cv
+	USING GIN (text_tsv);
 
 -- Создание таблицы resume
 CREATE TABLE IF NOT EXISTS public.resume (
 	id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
 	vacancy varchar,
-	salary varchar,
+	salary int,
 	additional_info varchar,
 	applicant_id integer NOT NULL,
+	cv_id int4 NOT NULL,
 	CONSTRAINT resume_pk PRIMARY KEY (id),
-	CONSTRAINT resume_applicant_fk FOREIGN KEY (applicant_id) REFERENCES public.applicant(id)
+	CONSTRAINT resume_applicant_fk FOREIGN KEY (applicant_id) REFERENCES public.applicant(id) ON DELETE CASCADE,
+	CONSTRAINT resume_cv_fk FOREIGN KEY (id) REFERENCES public.cv(id) ON DELETE CASCADE
 );
-	-- cv_file_id integer NOT NULL,
-    -- CONSTRAINT resume_cv_file_fk FOREIGN KEY (cv_file_id) REFERENCES public.cv_file(id)
 
 -- Создание таблицы skill
 CREATE TABLE IF NOT EXISTS public.skill (
@@ -46,8 +55,8 @@ CREATE TABLE IF NOT EXISTS public.resume_to_skill (
 	resume_id integer NOT NULL,
 	skill_id integer NOT NULL,
 	CONSTRAINT resume_skill_pk PRIMARY KEY (id),
-	CONSTRAINT resume_skill_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id),
-	CONSTRAINT resume_skill_skill_fk FOREIGN KEY (skill_id) REFERENCES public.skill(id)
+	CONSTRAINT resume_skill_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id) ON DELETE CASCADE,
+	CONSTRAINT resume_skill_skill_fk FOREIGN KEY (skill_id) REFERENCES public.skill(id) ON DELETE CASCADE
 );
 
 -- Создание таблицы experience
@@ -58,8 +67,9 @@ CREATE TABLE IF NOT EXISTS public.experience (
 	start_date date,
 	end_date date,
 	resume_id integer NOT NULL,
+	category varchar,
 	CONSTRAINT experience_pk PRIMARY KEY (id),
-	CONSTRAINT experience_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)
+	CONSTRAINT experience_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id) ON DELETE CASCADE
 );
 
 -- Создание таблицы education
@@ -72,11 +82,5 @@ CREATE TABLE IF NOT EXISTS public.education (
 	end_year date NULL,
 	resume_id integer NOT NULL,
 	CONSTRAINT education_pk PRIMARY KEY (id),
-	CONSTRAINT education_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id)
+	CONSTRAINT education_resume_fk FOREIGN KEY (resume_id) REFERENCES public.resume(id) ON DELETE CASCADE
 );
-
-
-
-
-
-

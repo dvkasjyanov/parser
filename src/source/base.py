@@ -78,7 +78,7 @@ class BaseSource(ABC):
         Returns:
             Содержимое файла в двоичной форме."""
 
-        file_bytes = self._fetch_binary(content_fetcher)
+        file_bytes = content_fetcher()
         result = (filename, file_bytes)
         if result:
             yield result
@@ -95,7 +95,7 @@ class BaseSource(ABC):
         Returns:
             Содержимое файла в двоичной форме."""
 
-        file_bytes = self._fetch_binary(content_fetcher)
+        file_bytes = content_fetcher()
         with ZipFile(BytesIO(file_bytes)) as archive:
             logger.info(f"Обработка архива {filename}")
             for inner_name in archive.namelist():
@@ -105,14 +105,3 @@ class BaseSource(ABC):
                     if result:
                         yield result
 
-    @staticmethod
-    def _fetch_binary(content_fetcher) -> bytes:
-        """
-        Достаёт бинарник файла.
-
-        Args:
-            content_fetcher: Функция, возвращающая содержимое файла в двоичной форме.
-        Returns:
-            Содержимое файла в двоичной форме.
-        """
-        return content_fetcher()

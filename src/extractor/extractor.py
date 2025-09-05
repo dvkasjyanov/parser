@@ -63,7 +63,7 @@ class Extractor:
                 r"(?:Должность|Вакансия|Позиция):? *[\n]*(?P<vacancy>[0-9 \/A-Za-z\-А-ЯЁа-яё\(\)]*)"
             ]
         ),
-        "salary": ReInfo(templates=[r"(?P<salary>[\d .]*)?рублей"]),
+        "salary": ReInfo(templates=[r"(?P<salary>[\d\s.]*)\s*рублей"]),
         "additional_info": ReInfo(
             templates=[
                 r"Цель[ :$]*(?P<additional_info>[\s\S]*?)(Достижения|Опыт работы|Навыки|Дополнительная информация|О себе|\Z)",
@@ -101,6 +101,49 @@ class Extractor:
             all_entries=True,
             multi_fields=True,
         ),
+    }
+
+    # Словарь для создания поля "category" для "experience"
+    _experience_categories = {
+        "IT": [
+            "DevOps-инженер",
+            "Junior Frontend-разработчик",
+            "Python-разработчик",
+            "QA-инженер",
+            "TeamLead Python Developer",
+            "Техник IT",
+            "Системный администратор",
+            "UX-дизайнер",
+            "Аналитик",
+        ],
+        "Маркетинг": [
+            "Email-маркетолог",
+            "Performance-маркетолог",
+            "Ассистент маркетолога",
+            "Видеомаркетолог",
+            "Маркетолог",
+            "Младший маркетолог",
+            "Маркетолог-аналитик",
+            "Стажер отдела маркетинга",
+            "Продуктовый маркетолог",
+            "Специалист по маркетингу",
+            "Маркетинг-менеджер",
+            "Руководитель отдела B2B-маркетинга",
+            "Руководитель отдела маркетинга",
+            "Менеджер по продажам",
+        ],
+        "PR": [
+            "PR-ассистент",
+            "PR-директор",
+            "PR-менеджер",
+            "SMM-менеджер",
+            "Бренд-менеджер",
+            "Ассистент бренд-менеджера",
+            "Контент-менеджер",
+            "Специалист по работе с клиентами",
+            "Менеджер по работе с блогерами",
+        ],
+        "HR": ["HR-менеджер", "Рекрутер"],
     }
 
     def extract_re_info(self, re_info: ReInfo, text: str) -> List[Dict[str, str]] | str:
@@ -164,8 +207,26 @@ class Extractor:
             for attribute, re_info in self._dict_re_templates.items()
         }
 
+        # Создаем поле "category" в таблице "experience"
+        # 7 бед, 1 ответ - костыль и велосипед :)
+
+        # Надо бы затрайексептить, а то вдруг ошибка
+        if "experience" in d and isinstance(d["experience"], list):
+            for exp_dict in d["experience"]:
+                if exp_dict.get("position"):
+                    for category in self._experience_categories.keys():
+                        if (
+                            exp_dict.get("position")
+                            in self._experience_categories[category]
+                        ):
+                            exp_dict["category"] = category
+                            break
+
         if "skill" in d and isinstance(d["skill"], list):
             d["skill"] = [s for s in d["skill"] if s.get("name", "").strip()]
+
+        if d["salary"]:
+            d["salary"] = int(d["salary"].replace(" ", ""))
 
         return d
 

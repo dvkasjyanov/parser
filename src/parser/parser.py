@@ -1,5 +1,3 @@
-from datetime import datetime
-import hashlib
 import os
 import json
 from typing import Dict, List, NamedTuple, Optional
@@ -42,11 +40,9 @@ class Parser:
 
         # Паттерн "Стратегия"
         if self.config.save_regime == "json":
-            self.save = lambda filename, data_dict: self.save_to_json(
-                filename, data_dict
-            )
+            self.save = self._save_to_json
         elif self.config.save_regime == "db":
-            self.save = lambda filename, data_dict: self.save_to_db(data_dict)
+            self.save = self._save_to_db
 
     def _split_dict(self, data_dict: dict) -> DB_Entity:
         """Разделяет словарь с результатами парсинга на словари,
@@ -63,12 +59,13 @@ class Parser:
             skill_list=data_dict.get("skill", []),
         )
 
-    def save_to_json(self, filename: str, data_dict: dict):
+    def _save_to_json(self, filename: str, data_dict: dict, cv_text: str):
         """Сохраняет словарь в .json файл.
 
         Args:
             filename (str): Имя файла.
             data_dict (dict): Данные для сохранения.
+            cv_text (str): Текст резюме.
         """
 
         filename_wo_ext = os.path.splitext(filename)[0]
@@ -79,21 +76,18 @@ class Parser:
             json.dump(data_dict, f, ensure_ascii=False, indent=4)
             logger.info(f"Файл обработан. Сохранен в: {output_path}")
 
-    # TODO: file_bytes: bytes,
-    def save_to_db(self, data_dict: dict):
-        """Сохранение данных в таблицы БД одной транзакцией.
+    def _save_to_db(self, filename: str, data_dict: dict, cv_text: str):
+        """Сохранение данных одного резюме в таблицы БД одной транзакцией.
 
         Args:
+            filename (str): Имя файла.
             data_dict (Dict[List]): Результат работы экстрактора.
+            cv_text (str): Текст резюме.
         """
 
         database = Database()
         # Разделение на entity
         db_entity = self._split_dict(data_dict)
-
-        # file_hash = hashlib.sha256(file_bytes).digest()
-        # cv_file = {"file_hash": file_hash}
-        # TODO: НЕ ЗАБУДЬ УБРАТЬ
 
         try:
             database.conn.autocommit = False  # ACID: Соблюдаю атомарность транзакций
@@ -103,14 +97,17 @@ class Parser:
             education_list = db_entity.education_list
             experience_list = db_entity.experience_list
             skill_list = db_entity.skill_list
+            cv = {'text': cv_text, 'source': self.config.source_type}
 
             pretty = Prettifier()  # Унификация дат
             applicant["birthday"] = pretty._prettify_date(applicant["birthday"])
 
-            applicant_id = database.insert("applicant", applicant)
-            # cv_file_id = database.insert("cv_file", cv_file)
-            resume_id = database.insert("resume", resume, applicant_id=applicant_id)
-            # TODO: cv_file_id=cv_file_id
+            region_id = database.get_reference_id("region", "name", applicant, "city")
+            del applicant["city"]
+
+            applicant_id = database.insert("applicant", applicant, region_id=region_id)
+            cv_id = database.insert("cv", cv)
+            resume_id = database.insert("resume", resume, applicant_id=applicant_id, cv_id=cv_id)
 
             for experience in experience_list:
                 experience["start_date"] = pretty._prettify_date(
@@ -130,7 +127,7 @@ class Parser:
 
             for skill in skill_list:
 
-                skill_id = database.get_skill_id(skill)
+                skill_id = database.get_reference_id("skill", "name", skill, "name")
                 if skill_id is None:
                     skill_id = database.insert("skill", skill)
 
@@ -164,14 +161,14 @@ class Parser:
         for filename, file_bytes in source.get_files_from_source():
 
             try:
-                cv_str = reader.read_file(
+                cv_text = reader.read_file(
                     filename, file_bytes
                 )  # Читаем житие (CV, или Curriculum Vitae)
 
-                data_dict = extractor.build_data_dict(cv_str)
+                data_dict = extractor.build_data_dict(cv_text)
 
                 # Инкапсулирую метод сохранения через стратегию
-                self.save(filename=filename, data_dict=data_dict)
+                self.save(filename=filename, data_dict=data_dict, cv_text=cv_text)
 
                 self.processed_files += 1
 

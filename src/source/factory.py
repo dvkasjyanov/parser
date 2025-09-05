@@ -22,4 +22,10 @@ def get_source_from_config(config: Config) -> BaseSource:
         raise ValueError(f"Неизвестный источник: {config.source_type}")
 
 
+
+# TODO:
+# slovar = {}
+
+# slovar.get(config.source_type)
+
 # TODO: Работа с несколькими источниками асинхронно

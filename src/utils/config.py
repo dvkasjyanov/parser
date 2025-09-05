@@ -13,11 +13,11 @@ class Config(metaclass=Singleton):
     это гарантирует неизменность настроек на время исполнения программы.
     """
 
-    def override(self, args: argparse.Namespace):
-        """Заменяет значения, указанные как аргументы CLI."""
-        for key, value in vars(args).items():
-            if value is not None:  # Заменяем только явно переданные
-                setattr(self, key, value)
+    # def override(self, args: argparse.Namespace):
+    #     """Заменяет значения, указанные как аргументы CLI."""
+    #     for key, value in vars(args).items():
+    #         if value is not None:  # Заменяем только явно переданные
+    #             setattr(self, key, value)
 
     def __init__(self):  # pragma: no cover
         load_dotenv()

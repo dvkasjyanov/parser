@@ -67,12 +67,31 @@ class Database(metaclass=Singleton):
             logger.error(f"Ошибка при добавлении в БД: {e}")
             raise
 
-    def get_skill_id(self, skill: dict[str, Optional[str]]):
-        """Функция для работы со справочником skill.
-        Не допускает дублирование записей."""
+    def get_reference_id(
+        self,
+        table_name: str,
+        field_name: str,
+        instance: dict[str, Optional[str]],
+        search_field: Optional[str],
+    ) -> int:
+        """
+        Функция для работы со справочниками.
+        Не допускает дублирование записей.
 
-        sql = "SELECT id FROM skill WHERE name = %s"
-        self.cur.execute(sql, (skill.get("name"),))
+        Args:
+            table_name (str): Имя таблицы БД, по которой производится поиск.
+            field_name (str): Имя поля, по которому производится поиск в данной таблице.
+            instance (dict): Словарь, данные из которого используется для поиска.
+            search_value (str): Имя поля, значение которого необходимо найти.
+
+            По умолчанию поиск проводится по той же таблице.
+
+        Returns:
+            reference_id (int): id записи в таблице.
+        """
+
+        sql = f"SELECT id FROM {table_name} WHERE {field_name} = %s"
+        self.cur.execute(sql, (instance.get(search_field),))
         row = self.cur.fetchone()
         if row:
             return row[0]
@@ -91,12 +110,10 @@ class Database(metaclass=Singleton):
 
     def _delete_everything(self):
         """
-        Метод для дебагинга, удаляет все данные из всех таблиц
+        Метод для дебагинга, удаляет все данные из всех таблиц и обновляет индексы.
         """
-        self.cur.execute("DELETE FROM experience")
-        self.cur.execute("DELETE FROM education")
-        self.cur.execute("DELETE FROM resume_to_skill")
-        self.cur.execute("DELETE FROM skill")
-        self.cur.execute("DELETE FROM resume")
-        self.cur.execute("DELETE FROM applicant")
+
+        self.cur.execute(
+            "TRUNCATE TABLE applicant, education, experience, resume, resume_to_skill, skill, cv RESTART IDENTITY CASCADE;"
+        )
         self.conn.commit()
