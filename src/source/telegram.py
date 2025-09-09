@@ -27,9 +27,10 @@ class TelegramSource(BaseSource):
 
     def get_files_from_source(self) -> Iterable[Tuple[str, bytes]]:
 
-        with self.connect_to_telegram() as client:
-            logger.success(f"Подключение к {self.tg_target} установлено.")
-            try:
+        try:
+
+            with self.connect_to_telegram() as client:
+                logger.success(f"Подключение к {self.tg_target} установлено.")
                 for message in client.get_messages(self.tg_target):
                     file = message.file
 
@@ -38,5 +39,5 @@ class TelegramSource(BaseSource):
                             file.name, lambda: client.download_media(message, bytes)
                         )
 
-            except Exception as e:
-                logger.error(f"Ошибка Telegram: {e}")
+        except Exception as e:
+            logger.error(f"Ошибка Telegram: {e}")

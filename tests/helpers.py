@@ -90,29 +90,31 @@ def str_to_bool(val: str | None, default: bool = False) -> bool:
 
 
 class MockConfig:
-    source_type = "test_source"
-    processing_mode = "test_mode"
-    save_regime = "test_regime"
+    def __init__(self):
+        self.source_type = "test_source"
+        self.processing_mode = "files"
+        self.save_regime = "test_regime"
 
-    input_dir = "/tmp/input"
-    test_data_dir = "data/test_data"
-    output_dir = "/tmp/output"
+        self.input_dir = "/tmp/input"
+        self.test_data_dir = "data/test_data"
+        self.output_dir = "/tmp/output"
 
-    log_dir = "/tmp/logs"
-    log_file = "app.log"
-    log_test_file = "test.log"
-    log_level = "DEBUG"
-    log_format = "%(levelname)s:%(message)s"
+        self.log_dir = "/tmp/logs"
+        self.log_file = "app.log"
+        self.log_test_file = "test.log"
+        self.log_level = "DEBUG"
+        self.log_format = "%(levelname)s:%(message)s"
 
-    mail_host = "imap.test.com"
-    mail_username = "user@test.com"
-    mail_password = "qwerty123"
+        self.mail_host = "imap.test.com"
+        self.mail_username = "user@test.com"
+        self.mail_password = "qwerty123"
 
-    tg_session_name = "session_name"
-    tg_api_id = 123456
-    tg_api_hash = "api_hash_value"
-    tg_target = "test_channel"
-    tg_phone = "88005553535"
+        self.tg_session_name = "session_name"
+        self.tg_api_id = 123456
+        self.tg_api_hash = "api_hash_value"
+        self.tg_target = "test_channel"
+        self.tg_phone = "88005553535"
+    
 
 
 class DummySource(BaseSource):

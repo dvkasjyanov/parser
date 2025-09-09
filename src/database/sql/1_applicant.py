@@ -14,6 +14,12 @@ join valid_experience v on v.resume_id = r.id
 """
 
 # Вывести резюме, где ключевые слова в описании совпадают с заданным термином (например, "Python").
+index_search = """
+select r.*
+from cv
+join resume r on r.cv_id = cv.id
+where text_tsv @@ plainto_tsquery('russian', 'Python');
+"""
 
 # Показать список кандидатов, зарегистрированных в определённом регионе (например, Москва).
 applicant_w_city_required = """

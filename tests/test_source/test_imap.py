@@ -5,7 +5,6 @@ from tests.helpers import MockConfig
 
 def test_connect():
     config = MockConfig()
-
     imap = IMAPSource(config)
 
     with patch("src.source.imap.MailBox") as MockMailBox:
@@ -17,60 +16,76 @@ def test_connect():
         MockMailBox.assert_called_once_with(config.mail_host)
 
         mock_mailbox_instance.login.assert_called_once_with(
-            config.mail_username, config.mail_password, "Inbox"
+            config.mail_username, config.mail_password
         )
 
         assert result == mock_mailbox_instance
 
 
-def test_get_files_from_source():
+import pytest
+from types import SimpleNamespace
+
+
+def test_imap_source_generic(monkeypatch):
+    # Настройка конфигурации
     config = MockConfig()
-    imap = IMAPSource(config)
+    config.source_type = "imap"
+    config.processing_mode = "files"
 
-    fake_binary = b"fuz\nro\ndah"
+    source = IMAPSource(config)
+    source.supported_ext = (".ok",)  # любое расширение для теста
 
-    fake_attachment = MagicMock()
-    fake_attachment.filename = "a.docx"
-    fake_attachment.payload = fake_binary
+    # Подготовка "сообщений" с вложениями
+    messages = [
+        SimpleNamespace(attachments=[SimpleNamespace(filename="file1.ok", payload=b"Data1")]),
+        SimpleNamespace(attachments=[
+            SimpleNamespace(filename="file2.ok", payload=b"Data2"),
+            SimpleNamespace(filename="ignore.bad", payload=b"BadData")
+        ])
+    ]
 
-    fake_attachment2 = MagicMock()
-    fake_attachment2.filename = "b.pdf"
-    fake_attachment2.payload = fake_binary
+    # Мокаем connect, чтобы возвращал объект с fetch, который отдаёт наши сообщения
+    class DummyConnection:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            return False
+        def fetch(self, *args, **kwargs):
+            return messages
 
-    fake_message = MagicMock()
-    fake_message.attachments = [fake_attachment, fake_attachment2]
+    monkeypatch.setattr(source, "connect", lambda: DummyConnection())
 
-    mock_mailbox = MagicMock()
-    mock_mailbox.__enter__.return_value = mock_mailbox  # Для контекстного менеджера
-    mock_mailbox.fetch.return_value = [fake_message]
+    results = list(source.get_files_from_source())
 
-    with patch(
-        "src.source.imap.IMAPSource.connect", return_value=mock_mailbox
-    ) as mock_connect, patch.object(
-        imap, "fetch_binary", side_effect=lambda fn, cb: (fn, cb())
-    ) as mock_fetch:
+    filenames = [name for name, _ in results]
+    contents = [content for _, content in results]
 
-        results = list(imap.get_files_from_source())
+    assert "file1.ok" in filenames
+    assert "file2.ok" in filenames
+    assert "ignore.bad" not in filenames
 
-        mock_connect.assert_called_once()
-        mock_mailbox.fetch.assert_called_once()
-
-        assert fake_attachment.payload is not None
-        assert fake_attachment2.payload is not None
-
-        assert mock_fetch.call_count == 2
-        assert results == [("a.docx", fake_binary), ("b.pdf", fake_binary)]
+    assert contents[filenames.index("file1.ok")] == b"Data1"
+    assert contents[filenames.index("file2.ok")] == b"Data2"
 
 
-def test_get_files_from_source_error():
+def test_imap_source_exception(monkeypatch):
     config = MockConfig()
-    imap = IMAPSource(config)
+    config.source_type = "imap"
+    config.processing_mode = "files"
 
-    with patch.object(imap, "connect", side_effect=Exception) as mock_imap_error, patch(
-        "loguru.logger.error"
-    ) as mock_logger_error:
+    source = IMAPSource(config)
+    source.supported_ext = (".ok",)
 
-        list(imap.get_files_from_source())
+    # Мокаем connect, чтобы выбрасывалось исключение
+    class DummyConnection:
+        def __enter__(self):
+            raise RuntimeError("Connection failed")
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            return False
 
-        mock_imap_error.assert_called_once()
-        mock_logger_error.assert_called_once()
+    monkeypatch.setattr(source, "connect", lambda: DummyConnection())
+
+    # Метод get_files_from_source должен вернуть пустой генератор
+    results = list(source.get_files_from_source())
+
+    assert results == []

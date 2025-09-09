@@ -1,4 +1,4 @@
-from abc import ABC, abstractmethod  # pragma: no cover
+from abc import ABC, abstractmethod  
 from io import BytesIO
 import os
 from typing import Iterable, Tuple
@@ -7,7 +7,7 @@ from loguru import logger
 
 from enums.file_types import FileType
 from utils.config import Config
-from utils.custom_exceptions import UnsupportedFileTypeError  # pragma: no cover
+from utils.custom_exceptions import UnsupportedFileTypeError 
 
 
 class BaseSource(ABC):
@@ -18,7 +18,7 @@ class BaseSource(ABC):
     файлы с поддерживаемыми расширениями.
     """
 
-    def __init__(self, config: Config):  # pragma: no cover
+    def __init__(self, config: Config):
         self.config = config
         self.file_ext = (FileType.DOCX.value, FileType.PDF.value)
         self.archive_ext = (FileType.ZIP.value,)

@@ -1,19 +1,33 @@
 # Простой уровень :
 
 # Вывести топ-5 самых популярных должностей (по количеству вакансий).
+top_vacancy = """
+select v.name, count(*) as cnt
+from vacancy v 
+group by v.name
+order by cnt desc
+limit 5
+"""
 
 # Определить, сколько новых резюме поступило за последнюю неделю.
 new_cv = """
 select  * from cv c 
-where CURRENT_DATE < c.ins_date + inteval '1 week'
+where CURRENT_DATE < c.created_at + inteval '1 week'
 """
-# TODO: ИЗМЕНИТЬ ТАБЛИЦУ cv, ДОБАВИТЬ ПОЛЕ ins.date с автообновой, ОТВЕЧАЮЩЕЕ ЗА ВРЕМЯ ДОБАВЛЕНИЯ
 
 # ====================================================================================
 
 # Средний уровень :
 
 # Построить динамику подачи резюме по месяцам.
+dynamics_of_applies = """
+select
+    date_trunc('month', created_at) as month,
+    count(*) as resumes_count
+from cv
+group by month
+order by month;
+"""
 
 # Найти регион с наибольшим количеством кандидатов.
 top_region = """

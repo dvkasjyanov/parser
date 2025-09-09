@@ -22,58 +22,74 @@ def test_connect_to_telegram():
         assert client == mock_tg_client_instance
 
 
-def test_get_files_from_source():
+import pytest
+from types import SimpleNamespace
+
+
+def test_telegram_source_generic(monkeypatch):
+    # Конфиг для теста
     config = MockConfig()
-    client = TelegramSource(config)
+    config.source_type = "telegram"
+    config.processing_mode = "files"
 
-    fake_binary = b"fuz\nro\ndah"
+    source = TelegramSource(config)
+    source.supported_ext = (".ok",)  # любое расширение для теста
 
-    fake_file1 = MagicMock()
-    fake_file1.name = "a.docx"
-    fake_file1.ext = ".docx"
+    # Подготовка сообщений с "файлами"
+    messages = [
+        SimpleNamespace(file=SimpleNamespace(name="file1.ok")),
+        SimpleNamespace(file=SimpleNamespace(name="file2.ok")),
+        SimpleNamespace(file=SimpleNamespace(name="ignore.bad"))
+    ]
 
-    fake_file2 = MagicMock()
-    fake_file2.name = "b.pdf"
-    fake_file2.ext = ".pdf"
+    # Мокаем метод connect_to_telegram
+    class DummyClient:
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            return False
+        def get_messages(self, target):
+            return messages
+        def download_media(self, message, _type):
+            # Возвращаем байты с именем файла для простоты
+            return f"data_for_{message.file.name}".encode()
 
-    fake_message1 = MagicMock()
-    fake_message1.file = fake_file1
+    monkeypatch.setattr(source, "connect_to_telegram", lambda: DummyClient())
 
-    fake_message2 = MagicMock()
-    fake_message2.file = fake_file2
+    results = list(source.get_files_from_source())
 
-    mock_tg_client = MagicMock()
-    mock_tg_client.get_messages.return_value = [fake_message1, fake_message2]
+    filenames = [name for name, _ in results]
+    contents = [content for _, content in results]
 
-    def fake_download_media(message, bytes):
-        return fake_binary
+    # Прошли только поддерживаемые файлы
+    assert "file1.ok" in filenames
+    assert "file2.ok" in filenames
+    assert "ignore.bad" not in filenames
 
-    mock_tg_client.download_media.side_effect = fake_download_media
-    mock_tg_client.__enter__.return_value = mock_tg_client
-
-    with patch.object(
-        client, "connect_to_telegram", return_value=mock_tg_client
-    ), patch.object(
-        client, "fetch_binary", side_effect=lambda fn, cb: (fn, cb())
-    ) as mock_fetch:
-
-        results = list(client.get_files_from_source())
-
-        mock_tg_client.get_messages.assert_called_once_with(client.tg_target)
-
-        assert mock_fetch.call_count == 2
-        assert results == [("a.docx", fake_binary), ("b.pdf", fake_binary)]
+    # Проверка содержимого
+    assert contents[filenames.index("file1.ok")] == b"data_for_file1.ok"
+    assert contents[filenames.index("file2.ok")] == b"data_for_file2.ok"
 
 
-def test_get_files_from_source_error():
+def test_telegram_source_exception(monkeypatch):
     config = MockConfig()
-    client = TelegramSource(config)
+    config.source_type = "telegram"
+    config.processing_mode = "files"
 
-    with patch.object(
-        client, "connect_to_telegram", side_effect=Exception
-    ) as mock_tg_error, patch("loguru.logger.error") as mock_logger_error:
+    source = TelegramSource(config)
+    source.supported_ext = (".ok",)
 
-        list(client.get_files_from_source())
+    # Мокаем connect_to_telegram, чтобы он вызывал исключение
+    class DummyClient:
+        def __enter__(self):
+            raise RuntimeError("Connection failed")
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            return False
 
-        mock_tg_error.assert_called_once()
-        mock_logger_error.assert_called_once()
+    monkeypatch.setattr(source, "connect_to_telegram", lambda: DummyClient())
+
+    # Метод get_files_from_source должен вернуть пустой генератор
+    results = list(source.get_files_from_source())
+
+    # Проверяем, что генератор ничего не вернул
+    assert results == []

@@ -35,22 +35,47 @@ where p.resume_to_vacancy_id = %s
 """
 
 # Определить, сколько времени в среднем проходит от подачи заявки до найма.
-
+avg_hiring_period = """
+with apply as (
+    select resume_to_vacancy_id, stage_date as apply_date
+    from progress
+    where stage = 'Отклик'
+),
+hire as (
+    select resume_to_vacancy_id, stage_date as hire_date
+    from progress
+    where stage = 'Найм'
+)
+select avg(h.hire_date - a.apply_date) as avg_days_to_hire
+from apply a
+join hire h using (resume_to_vacancy_id);
+"""
 
 # ====================================================================================
 
 # Высокий уровень :
 
 # Построить аналитику по отказам на каждом этапе (например, 30% кандидатов отсеивается на тестовом задании).
-# TODO: ДОПИЛИТЬ ЗАПРОС
 statistics_on_denied = """
-with denied as (
-	select p.resume_to_vacancy_id from progress p
-	where p.stage = 'Отказ'
+with ordered as (
+	select
+    	resume_to_vacancy_id,
+	    stage,
+	    stage_date,
+	    lag(stage) over (
+	        partition by resume_to_vacancy_id
+	        order by stage_date asc
+	    ) as prev_stage
+	  from progress
 )
-select p.resume_to_vacancy_id, count(*) - 1 as stage_number from progress p
-where p.resume_to_vacancy_id in (select * from denied)
-group by p.resume_to_vacancy_id
+select
+    prev_stage,
+    count(*) as rejected_cnt,
+    round(100.0 * count(*) / sum(count(*)) over (), 1) as percent_of_all_rejections
+from ordered
+where stage = 'Отказ'
+group by prev_stage
+order by rejected_cnt desc;
 """
 
 # Выявить кандидатов, которые не проходили интервью более 6 месяцев (для пересмотра статуса).

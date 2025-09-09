@@ -1,27 +1,35 @@
-from unittest.mock import mock_open, patch
-from src.source.local import LocalSource
+import pytest
+from source.local import LocalSource
 from tests.helpers import MockConfig
 
+def create_file(path, content: bytes):
+    with open(path, "wb") as f:
+        f.write(content)
 
-def test_get_files_from_source():
+def test_local_source_generic(tmp_path):
     config = MockConfig()
-    config.input_dir = "fake_dir"
+    config.source_type = "local"
+    config.processing_mode = "files"
+    config.input_dir = tmp_path
 
-    ls = LocalSource(config)
+    source = LocalSource(config)
 
-    fake_files = ["a.docx", "b.pdf"]
-    fake_binary = b"fuz\nro\ndah"
+    # Переопределяем supported_ext для теста (любой набор расширений)
+    source.supported_ext = (".ok",)
 
-    with patch("os.listdir", return_value=fake_files), patch(
-        "builtins.open", mock_open(read_data=fake_binary)
-    ) as mocked_open, patch.object(
-        ls, "fetch_binary", side_effect=lambda fn, cb: (fn, cb())
-    ) as mock_fetch:
+    create_file(tmp_path / "file1.ok", b"Content1")      # поддерживаемый
+    create_file(tmp_path / "file2.ok", b"Content2")      # поддерживаемый
+    create_file(tmp_path / "ignore.bad", b"Ignore me")   # неподдерживаемый
 
-        results = list(ls.get_files_from_source())
+    # Получаем файлы через get_files_from_source
+    results = list(source.get_files_from_source())
 
-    mocked_open.assert_any_call("fake_dir/a.docx", "rb")
-    mocked_open.assert_any_call("fake_dir/b.pdf", "rb")
+    filenames = [name for name, _ in results]
+    contents = [content for _, content in results]
 
-    assert mock_fetch.call_count == 2
-    assert results == [("a.docx", fake_binary), ("b.pdf", fake_binary)]
+    assert "file1.ok" in filenames
+    assert "file2.ok" in filenames
+    assert "ignore.bad" not in filenames
+
+    assert contents[filenames.index("file1.ok")] == b"Content1"
+    assert contents[filenames.index("file2.ok")] == b"Content2"
