@@ -19,11 +19,11 @@ def test_save_to_json(tmp_path: str, filename: str, data_dict: dict, valid: bool
     parser = Parser(config)
 
     if valid:
-        parser.save_to_json(json_file, data_dict)
+        parser._save_to_json(json_file, data_dict)
 
         assert json_file.parent.exists()
         assert json_file.exists(), "JSON-файл не был создан."
         assert json_file.name == filename
     else:
         with pytest.raises(FileNotFoundError):
-            parser.save_to_json(data_dict, json_file)
+            parser._save_to_json(json_file, data_dict)

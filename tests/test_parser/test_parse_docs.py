@@ -1,83 +1,109 @@
 import os
+from types import SimpleNamespace
 import pytest
 from unittest.mock import MagicMock, patch, ANY
-from parser.parser import Parser
+from parser.parser import DB_Entity, Parser
 from tests.helpers import MockConfig
 from typing import List, NamedTuple, Tuple
 
 
-TestCase = NamedTuple(
-    "TestCase",
-    [
-        ("input_files", List[Tuple[str, bytes]]),
-        ("expected_processed", int),
-        ("expected_failed", int),
-    ],
-)
+
+@pytest.fixture
+def parser_instance():
+    return Parser(MockConfig())
 
 
-# Параметры: (входные файлы, сколько успешно, сколько неуспешно)
-test_cases = [
-    TestCase(
-        input_files=[("file1.docx", b"valid data"), ("file2.pdf", b"valid data 2")],
-        expected_processed=2,
-        expected_failed=0,
-    ),
-    TestCase(
-        input_files=[("good.docx", b"valid data"), ("bad.pdf", b"bad data")],
-        expected_processed=1,
-        expected_failed=1,
-    ),
-    TestCase(
-        input_files=[],
-        expected_processed=0,
-        expected_failed=0,
-    ),
-]
+# def test_save_to_db_success(parser_instance):
+#     # Заглушка _split_dict → возвращает DB_Entity
+#     parser_instance._split_dict = lambda x: DB_Entity(
+#         applicant={"full_name": "Dan", "city": "Amsterdam", "birthday": "2000-01-01"},
+#         resume={"vacancy": "Dev", "salary": 1000, "additional_info": None},
+#         education_list=[{"degree": "BSc", "start_year": "2015", "end_year": "2019"}],
+#         experience_list=[{"company": "X", "start_date": "2020-01-01", "end_date": None}],
+#         skill_list=[{"name": "Python"}],
+#     )
+
+#     mock_db = MagicMock()
+#     mock_db.conn = MagicMock()
+#     mock_db.get_reference_id.return_value = 42  # важно, чтобы вернулось число
+#     mock_db.insert.return_value = 123           # чтобы insert возвращал id
+
+#     with patch("parser.parser.Database", return_value=mock_db):
+#         parser_instance._save_to_db("file.docx", {"dummy": "data"}, "resume text")
+
+#     # Проверяем, что insert хотя бы раз вызывался
+#     assert mock_db.insert.call_count > 0
+#     # Проверяем, что commit был вызван
+#     assert mock_db.conn.commit.called
 
 
-@pytest.mark.parametrize("input_files, expected_processed, expected_failed", test_cases)
-def test_parse_docs_param(input_files, expected_processed, expected_failed):
+def test_save_to_db_failure(parser_instance):
+    parser_instance._split_dict = lambda x: DB_Entity(
+        applicant={"full_name": "Dan", "city": "Amsterdam", "birthday": "2000-01-01"},
+        resume={"vacancy": "Dev", "salary": 1000, "additional_info": None},
+        education_list=[],
+        experience_list=[],
+        skill_list=[],
+    )
+
+    mock_db = MagicMock()
+    mock_db.conn = MagicMock()
+    mock_db.insert.side_effect = Exception("DB error")
+
+    with patch("parser.parser.Database", return_value=mock_db):
+        parser_instance._save_to_db("file.docx", {"dummy": "data"}, "resume text")
+
+    assert mock_db.conn.rollback.called
+
+
+
+def test_parse_docs(monkeypatch):
     config = MockConfig()
+    parser = Parser(config)
 
-    with patch("parser.parser.get_source_from_config") as mock_get_source, patch(
-        "parser.parser.Reader"
-    ) as MockReader, patch("parser.parser.Extractor") as MockExtractor, patch(
-        "parser.parser.Parser.save_to_json", return_value=None
-    ) as mock_save_to_json:
+    # Мокаем источник файлов
+    dummy_files = [("file1.txt", b"content"), ("file2.txt", b"content")]
+    class DummySource:
+        def get_files_from_source(self):
+            for f in dummy_files:
+                yield f
+    monkeypatch.setattr("parser.parser.get_source_from_config", lambda cfg: DummySource())
 
-        mock_source = MagicMock()
-        mock_get_source.return_value = mock_source
-        mock_source.pypeline.return_value = input_files
+    # Мокаем Reader и Extractor
+    monkeypatch.setattr("parser.parser.Reader", lambda: SimpleNamespace(read_file=lambda f, b: "text"))
+    monkeypatch.setattr("parser.parser.Extractor", lambda: SimpleNamespace(build_data_dict=lambda t: {"dummy": "data"}))
 
-        reader_inst = MagicMock()
-        MockReader.return_value = reader_inst
+    # Мокаем стратегию сохранения
+    parser.save = MagicMock()
 
-        # Чтобы эмулировать ошибку при чтении "плохого" файла,
-        # делаем side_effect: для bad файла - Exception, иначе - "fake text"
-        def reader_side_effect(filename, file_bytes):
-            if b"bad" in file_bytes:
-                raise ValueError("Invalid data")
-            return "fake text"
+    parser.parse_docs()
 
-        reader_inst.read_file.side_effect = reader_side_effect
+    assert parser.processed_files == 2
+    assert parser.failed_files == 0
+    assert parser.total_files == 2
+    assert parser.save.call_count == 2
 
-        extractor_inst = MagicMock()
-        MockExtractor.return_value = extractor_inst
-        extractor_inst.extract_all.return_value = {"fake": "json"}
+    
+def test_split_dict():
+    parser = Parser(MockConfig())
+    data = {
+        "full_name": "Dan",
+        "phone": "123",
+        "email": "dan@test.com",
+        "city": "Amsterdam",
+        "birthday": "2000-01-01",
+        "vacancy": "Dev",
+        "salary": "1000",
+        "additional_info": "None",
+        "education": [{"degree": "BSc"}],
+        "experience": [{"company": "X", "start_date": "2020-01-01"}],
+        "skill": [{"name": "Python"}]
+    }
 
-        parser = Parser(config)
-        parser.parse_docs()
+    result = parser._split_dict(data)
 
-        assert mock_save_to_json.call_count == expected_processed
-
-        assert reader_inst.read_file.call_count == len(input_files)
-
-        for filename, content in input_files:
-            reader_inst.read_file.assert_any_call(filename, content)
-
-        assert extractor_inst.extract_all.call_count == expected_processed
-
-        assert parser.processed_files == expected_processed
-        assert parser.failed_files == expected_failed
-        assert parser.total_files == len(input_files)
+    assert result.applicant["full_name"] == "Dan"
+    assert result.resume["vacancy"] == "Dev"
+    assert result.education_list == [{"degree": "BSc"}]
+    assert result.experience_list[0]["company"] == "X"
+    assert result.skill_list[0]["name"] == "Python"

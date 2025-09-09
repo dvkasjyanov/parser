@@ -98,7 +98,10 @@ class Database(metaclass=Singleton):
         else:
             return None
 
-    def clear_table(self, table: str):
+    def _clear_table(self, table: str):  # pragma: no cover
+        """
+        Метод для дебагинга, удаляет все данные из таблицы.
+        """
         try:
             self.cur.execute(f"DELETE FROM {table}")
             self.conn.commit()
@@ -108,7 +111,7 @@ class Database(metaclass=Singleton):
             logger.error(f"Ошибка при очистке таблицы {table}: {e}")
             raise
 
-    def _delete_everything(self):
+    def _delete_everything(self):  # pragma: no cover
         """
         Метод для дебагинга, удаляет все данные из всех таблиц и обновляет индексы.
         """

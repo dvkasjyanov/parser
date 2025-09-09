@@ -102,5 +102,5 @@ def temp_input_dir_invalid(tmp_path):
 
 
 @pytest.fixture
-def reset_singleton_instances():
+def reset_singleton_instances(autouse=True):
     Singleton._instances.clear()

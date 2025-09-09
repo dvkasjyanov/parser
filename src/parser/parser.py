@@ -59,7 +59,7 @@ class Parser:
             skill_list=data_dict.get("skill", []),
         )
 
-    def _save_to_json(self, filename: str, data_dict: dict, cv_text: str):
+    def _save_to_json(self, filename: str, data_dict: dict, cv_text: str = None):
         """Сохраняет словарь в .json файл.
 
         Args:
