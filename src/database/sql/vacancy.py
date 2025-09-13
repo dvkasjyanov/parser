@@ -15,7 +15,7 @@ where v.deadline < CURRENT_DATE
 # Отобразить вакансии по категориям (например, IT, HR, маркетинг).
 vacancy_category = """
 select * from vacancy v
-where v.category = '%s'
+where v.category = %s
 """
 
 # ====================================================================================

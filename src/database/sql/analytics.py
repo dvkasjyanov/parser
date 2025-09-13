@@ -11,8 +11,8 @@ limit 5
 
 # Определить, сколько новых резюме поступило за последнюю неделю.
 new_cv = """
-select  * from cv c 
-where CURRENT_DATE < c.created_at + inteval '1 week'
+select COUNT(*) as resume_count from cv c 
+where CURRENT_DATE < c.created_at + interval '1 week'
 """
 
 # ====================================================================================

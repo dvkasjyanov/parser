@@ -52,4 +52,10 @@ CREATE TABLE IF NOT EXISTS public.progress (
 	CONSTRAINT progress_resume_to_vacancy_fk FOREIGN KEY (resume_to_vacancy_id) REFERENCES public.resume_to_vacancy(id)
 );
 
-
+-- Таблица resume_to_vacancy_score для оценки соответствия резюме данной вакансии
+CREATE TABLE IF NOT EXISTS resume_to_vacancy_score (
+    id SERIAL PRIMARY KEY,
+    resume_to_vacancy_id INT REFERENCES resume_to_vacancy(id) ON DELETE CASCADE,
+    match_score INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

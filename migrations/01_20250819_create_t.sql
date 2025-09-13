@@ -15,7 +15,6 @@ CREATE TABLE IF NOT EXISTS public.cv (
 	id int4 GENERATED ALWAYS AS IDENTITY NOT NULL,
 	"text" text NULL,
 	"source" varchar NULL,
-	update_date timestamp with time zone NULL,
 	created_at timestamp DEFAULT now() NOT NULL,  
     -- поле с двумя языками сразу
 	text_tsv tsvector GENERATED ALWAYS AS (

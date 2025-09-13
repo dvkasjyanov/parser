@@ -22,10 +22,10 @@ if __name__ == "__main__":
         for f in os.listdir(config.output_dir):
             os.remove(os.path.join(config.output_dir, f))
 
-    clear_output_dir()
+    # clear_output_dir()
 
-    # database = Database()
-    # database._delete_everything()
+    database = Database()
+    database._delete_everything()
 
     parser = Parser(config)
     parser.parse_docs()

@@ -35,3 +35,8 @@ DB_HOST=''
 DB_USER=''
 DB_PASSWORD='xxxxxxxxxx'
 DB_PORT=''
+
+# Параметры LLM (OpenAI)
+
+OPENAI_API_KEY='sk-proj-xxxx'
+OPENAI_MODEL='gpt-4o-mini'

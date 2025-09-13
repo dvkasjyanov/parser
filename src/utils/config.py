@@ -67,3 +67,8 @@ class Config(metaclass=Singleton):
         self.db_user = os.environ.get("DB_USER", "postgres")
         self.db_password = os.environ.get("DB_PASSWORD")
         self.db_port = os.environ.get("DB_PORT", 5432)
+
+        # Параметры LLM
+        self.nn_api_key = os.environ.get("NN_API_KEY")
+        self.nn_base_url = os.environ.get("NN_BASE_URL")
+        self.nn_model_name = os.environ.get("NN_MODEL_KEY")

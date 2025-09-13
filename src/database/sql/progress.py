@@ -9,27 +9,36 @@ join applicant a on a.id = r.applicant_id
 where p.stage = 'Интервью' and p.stage_date > CURRENT_DATE - interval '1 month'
 """
 
+# TODO: Допилить!
 # Найти кандидатов, которые были отклонены на этапе собеседования.
 rejected_resume_on_vacancy = """
-select p1.resume_to_vacancy_id
-from progress p1
-where p1.stage = 'Интервью'
-    and p1.resume_to_vacancy_id in (
-        select p2.resume_to_vacancy_id
-        from progress p2
-        where p2.stage = 'Отказ'
-    )
+with rejected_applicant as (
+	select p1.resume_to_vacancy_id
+	from progress p1
+	where p1.resume_to_vacancy_id in (
+	    select p2.resume_to_vacancy_id
+	    from progress p2
+	    where p2.stage = 'Отказ'
+	)
+	group by p1.resume_to_vacancy_id
+	having count(*) = 2
+)
+select a.*
+from rejected_applicant ra
+join resume_to_vacancy rtv on ra.resume_to_vacancy_id = rtv.id
+join resume r on r.id = rtv.resume_id
+join applicant a on a.id = r.applicant_id 
 """
 
 # ====================================================================================
 
 # Средний уровень :
 
-# Показать путь кандидата через этапы (например, "Отклик → Тестовое задание → Интервью → Найм").
 # Каждый кандидат может написать несколько резюме и подать их на разные вакансии.
 # Ключ в данном случае - пара (resume_id, vacancy_id), т.е. id записи в resume_to_vacancy.
 # Это скорее "путь резюме на данной вакансии", нежели "путь кандидата".
-progress = """
+# Показать путь кандидата через этапы (например, "Отклик → Тестовое задание → Интервью → Найм").
+resume_progress = """
 select p.stage, p.stage_date from progress p 
 where p.resume_to_vacancy_id = %s
 """
@@ -80,7 +89,14 @@ order by rejected_cnt desc;
 
 # Выявить кандидатов, которые не проходили интервью более 6 месяцев (для пересмотра статуса).
 old_interview = """
-select * from progress p
-where p.stage = 'Интервью'
-	and CURRENT_DATE > p.stage_date + interval '6 months'
+with old_interview as (
+	select * from progress p
+	where p.stage = 'Интервью'
+		and CURRENT_DATE > p.stage_date + interval '6 months'
+)
+select a.*, oi.stage_date
+from old_interview oi
+join resume_to_vacancy rtv on oi.resume_to_vacancy_id = rtv.id
+join resume r on r.id = rtv.resume_id
+join applicant a on a.id = r.applicant_id 
 """

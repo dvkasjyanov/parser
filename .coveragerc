@@ -3,4 +3,3 @@ omit =
     src/main.py
     src/examples
     src/utils/custom_exceptions.py
-    src/models
