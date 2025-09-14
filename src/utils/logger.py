@@ -32,11 +32,11 @@ def create_logger(
         sink=logfile_name, level=level, format=format, mode="w"  # Перезапись
     )
 
-    # === Логирование в консоль (sink дефолтный) ===
-    loguru.logger.add(
-        sink=sys.stdout,
-        level=level,
-        format=format,
-    )
+    # # === Логирование в консоль (sink дефолтный) ===
+    # loguru.logger.add(
+    #     sink=sys.stdout,
+    #     level=level,
+    #     format=format,
+    # )
 
     return loguru.logger

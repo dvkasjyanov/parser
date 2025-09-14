@@ -114,6 +114,12 @@ class MockConfig:
         self.tg_api_hash = "api_hash_value"
         self.tg_target = "test_channel"
         self.tg_phone = "88005553535"
+
+        # Параметры LLM
+        self.nn_api_key = None
+        self.nn_base_url = None
+        self.nn_model_name = None
+
     
 
 
