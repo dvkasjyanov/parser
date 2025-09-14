@@ -17,7 +17,7 @@ bad_density_material = change_data(valid_material, mass=5.2)
 cases = [
     BasicTestCase(valid_material, None, None, "valid"),
     BasicTestCase(bad_id_material, None, ValidationError, "bad_id"),
-    # BasicTestCase(bad_density_material, None, ValueError, "bad_mass"),
+    BasicTestCase(bad_density_material, None, ValueError, "bad_mass"),
 ]
 
 

@@ -1,7 +1,42 @@
-# Пример шаблона на задания переменных окружения
+# Шаблон для переменных окружения
 
-# Уровень логирования DEBUG | INFO | WARNING | ERROR
-LOG_LEVEL=
 
-# Формат сообщения, например: "<green>{time}</green> <level>{message}</level>"
-LOG_FORMAT=
+# Источник для парсера (локальная директория, почта или Telegram)
+SOURCE_TYPE='imap'  # local, imap, telegram
+
+# Режим работы (файлы, архивы)
+PROCESSING_MODE='files'  # files, archives
+
+# Сохранение в JSON локально или в БД
+SAVE_REGIME='json'  # json, db
+
+# Локальные настройки
+INPUT_DIR="data/cv_examples"
+TEST_DATA_DIR="data/test_data"
+OUTPUT_DIR="output/"
+PYTHONPATH="src/"
+
+# Параметры для логгера
+LOG_DIR="logs/"
+LOG_FILE="logs/doc_parser.log"
+LOG_TEST_FILE="logs/log_test_file.log"
+LOG_LEVEL="INFO"
+LOG_FORMAT="{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"
+
+# Параметры для почты
+MAIL_HOST='imap.your_mail.com'
+MAIL_FOLDER='Inbox'
+MAIL_USERNAME='username@your_mail.com'
+MAIL_PASSWORD='xxxx xxxx xxxx xxxx'
+
+# Параметры БД
+DB_NAME='db_name'
+DB_HOST=''
+DB_USER=''
+DB_PASSWORD='xxxxxxxxxx'
+DB_PORT=''
+
+# Параметры LLM (OpenAI)
+
+OPENAI_API_KEY='sk-proj-xxxx'
+OPENAI_MODEL='gpt-4o-mini'

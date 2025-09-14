@@ -23,8 +23,8 @@ def test_set_b(new_model: Model, value: Any, result_set: bool, result_b: int | N
     (
         (1, "m1", 2, does_not_raise()),
         (1, "m2", "-1", does_not_raise()),
-        (None, "m1", "-1", pytest.raises(ValueError)),
-        (1, "unk_m", "1", pytest.raises(MethodError)),
+        (None, "m1", None, pytest.raises(ValueError)),
+        (1, "unk_m", None, pytest.raises(MethodError)),
     ),
 )
 def test_calculate(
